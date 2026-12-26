@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel ADM — Sistema de Restaurante</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+      --error: #ff7b77;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.15rem;
+      color: #ff9d5c;
+    }
+
+    .operator-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .operator-pill strong { color: #ff9d5c; }
+    .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
+
+    .btn {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-3); }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .login-wrapper {
+      min-height: calc(100vh - 60px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-wrapper.active { display: flex; }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+    }
+
+    .login-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.2rem;
+      color: #ff9d5c;
+    }
+
+    .login-sub {
+      margin: 0 0 16px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .field-group { margin-bottom: 12px; }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .login-error {
+      min-height: 18px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--error);
+      margin-bottom: 10px;
+    }
+
+    .login-hint {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    #adminView { display: none; }
+    #adminView.active { display: block; }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 18px 36px;
+    }
+
+    .panel-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-banner h2 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .panel-banner p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .section-heading {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
+      color: #ff9d5c;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .module-card.featured {
+      border-color: rgba(224, 122, 56, 0.55);
+    }
+
+    .module-title {
+      margin: 0 0 6px;
+      font-size: 1.02rem;
+      color: #ff9d5c;
+    }
+
+    .module-desc {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .module-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #ff9d5c;
+    }
+
+    .qr-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .qr-link-code {
+      display: block;
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: #ffd479;
+      word-break: break-all;
+    }
+
+    .modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">Painel ADM — Sistema de Restaurante</h1>
+    </div>
+
+    <div class="topbar-right" id="adminTopbarActions" style="display:none;">
+      <div class="operator-pill">
+        Operador: <strong id="admOperatorName">GERENCIA 01</strong>
+        <span id="admRoleLabel" class="role-tag">(Gerência)</span>
+      </div>
+      <button id="btnSwitchOperator" class="btn" type="button">Trocar Senha / Sair</button>
+    </div>
+  </header>
+
+  <!-- Tela de Login quando não há sessão ativa -->
+  <section id="loginView" class="login-wrapper active" aria-label="Entrar no sistema">
+    <form id="loginForm" class="login-card">
+      <h2>Entrar no Sistema</h2>
+      <p class="login-sub">Informe a senha para acessar o módulo de trabalho.</p>
+
+      <div class="field-group">
+        <label for="operatorSelect">Operador</label>
+        <select id="operatorSelect">
+          <option value="GERENCIA 01" data-role="MANAGER">GERENCIA 01</option>
+          <option value="LUCAS" data-role="WAITER">LUCAS</option>
+          <option value="ANA" data-role="WAITER">ANA</option>
+          <option value="CAIXA 01" data-role="WAITER">CAIXA 01</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="passwordInput">Senha</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" placeholder="Digite a senha" />
+      </div>
+
+      <div id="loginError" class="login-error" role="alert"></div>
+
+      <button class="btn primary" type="submit" style="width:100%;">Entrar</button>
+
+      <div class="login-hint">
+        Teste inicial: senha de garçom <strong>1234</strong> • senha gerencial <strong>9999</strong>
+      </div>
+    </form>
+  </section>
+
+  <!-- Painel ADM exibido apenas quando autenticado como Gerência -->
+  <main id="adminView" class="container">
+    <section class="panel-banner" aria-label="Resumo do painel administrativo">
+      <div>
+        <h2>Controle Geral e Módulos do Sistema</h2>
+        <p>Acesse os módulos operacionais, gerencie o cardápio virtual e visualize o QR code único para os clientes.</p>
+      </div>
+      <button id="btnOpenAdmQr" class="btn primary" type="button">QR Code do Cardápio</button>
+    </section>
+
+    <h2 class="section-heading">Módulos Disponíveis</h2>
+    <section class="modules-grid" aria-label="Módulos do sistema">
+      <article class="module-card">
+        <div>
+          <h3 class="module-title">Atendimento (Comandas)</h3>
+          <p class="module-desc">
+            Abra e acompanhe comandas, lance pedidos, visualize cancelamentos na conta e acesse o atalho do QR code.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn primary" href="/Sistema_Restaurante/modules/service/index.html">Abrir Atendimento</a>
+        </div>
+      </article>
+
+      <article class="module-card">
+        <div>
+          <h3 class="module-title">Cozinha / Bar (KDS)</h3>
+          <p class="module-desc">
+            Acompanhe pedidos por estação, observações de preparo e tempo de atendimento das comandas.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/kitchen-kds/index.html">Abrir KDS</a>
+        </div>
+      </article>
+
+      <article class="module-card featured">
+        <div>
+          <h3 class="module-title">Cardápio &amp; QR Code</h3>
+          <p class="module-desc">
+            Gerencie itens, categorias, preços e disponibilidade no painel de controle, ou abra o cardápio virtual acessado pelo QR code único.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn primary" href="/Sistema_Restaurante/modules/menu/index.html">Gerenciar Cardápio</a>
+          <a class="btn" href="/Sistema_Restaurante/modules/menu/digital_menu.html" target="_blank" rel="noopener">Cardápio Virtual</a>
+        </div>
+      </article>
+
+      <article class="module-card">
+        <div>
+          <h3 class="module-title">Estoque</h3>
+          <p class="module-desc">
+            Controle insumos, contagens, movimentações e reposição para operação da cozinha e bar.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/inventory/index.html">Abrir Estoque</a>
+        </div>
+      </article>
+
+      <article class="module-card">
+        <div>
+          <h3 class="module-title">Fichas Técnicas</h3>
+          <p class="module-desc">
+            Padronize receitas, porcionamentos, ingredientes e custos base de preparo.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/recipes/index.html">Abrir Fichas</a>
+        </div>
+      </article>
+
+      <article class="module-card">
+        <div>
+          <h3 class="module-title">Financeiro &amp; Histórico</h3>
+          <p class="module-desc">
+            Consulte vendas, fechamentos e histórico de cancelamentos/exclusões por período.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/finance/index.html">Abrir Financeiro</a>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- Modal QR Code Único do Cardápio Virtual -->
+  <div id="admQrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admQrTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="admQrTitle">QR Code Único — Cardápio Virtual</h2>
+        <button id="btnCloseAdmQr" class="btn" type="button">Fechar</button>
+      </div>
+
+      <div class="qr-box">
+        <div class="module-desc">Aponta diretamente para o cardápio virtual do sistema:</div>
+        <img
+          id="admQrImage"
+          alt="QR Code do Cardápio Virtual"
+          width="190"
+          height="190"
+          style="margin-top:10px; border-radius:8px; background:#ffffff; padding:8px;"
+        />
+        <span id="admQrUrlText" class="qr-link-code"></span>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btnCopyAdmQr" class="btn" type="button">Copiar Link</button>
+        <a class="btn primary" href="/Sistema_Restaurante/modules/menu/digital_menu.html" target="_blank" rel="noopener">Abrir Cardápio</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_KEY = "restaurant_session";
+    const DIGITAL_MENU_URL = `${window.location.origin}/Sistema_Restaurante/modules/menu/digital_menu.html`;
+
+    const PASSWORDS = {
+      MANAGER: "9999",
+      WAITER: "1234"
+    };
+
+    function readSession() {
+      try {
+        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function applySessionView() {
+      const session = readSession();
+      const loginView = document.getElementById("loginView");
+      const adminView = document.getElementById("adminView");
+      const topbarActions = document.getElementById("adminTopbarActions");
+
+      if (session && session.role === "MANAGER") {
+        loginView.classList.remove("active");
+        adminView.classList.add("active");
+        topbarActions.style.display = "flex";
+        document.getElementById("admOperatorName").textContent = session.operator || "GERENCIA 01";
+        document.getElementById("admRoleLabel").textContent = "(Gerência)";
+        return;
+      }
+
+      if (session && session.role === "WAITER") {
+        window.location.href = "/Sistema_Restaurante/modules/service/index.html";
+        return;
+      }
+
+      adminView.classList.remove("active");
+      topbarActions.style.display = "none";
+      loginView.classList.add("active");
+      document.getElementById("passwordInput").value = "";
+      document.getElementById("loginError").textContent = "";
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const select = document.getElementById("operatorSelect");
+      const operator = select.value;
+      const role = select.selectedOptions[0].dataset.role;
+      const password = document.getElementById("passwordInput").value.trim();
+      const errorEl = document.getElementById("loginError");
+
+      if (password !== PASSWORDS[role]) {
+        errorEl.textContent = "Senha inválida para o operador selecionado.";
+        return;
+      }
+
+      const newSession = { operator, role };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
+
+      if (role === "MANAGER") {
+        applySessionView();
+      } else {
+        window.location.href = "/Sistema_Restaurante/modules/service/index.html";
+      }
+    });
+
+    document.getElementById("admQrUrlText").textContent = DIGITAL_MENU_URL;
+    document.getElementById("admQrImage").src =
+      `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(DIGITAL_MENU_URL)}`;
+
+    document.getElementById("btnOpenAdmQr").addEventListener("click", () => {
+      document.getElementById("admQrModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseAdmQr").addEventListener("click", () => {
+      document.getElementById("admQrModal").classList.remove("open");
+    });
+
+    document.getElementById("btnCopyAdmQr").addEventListener("click", () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(DIGITAL_MENU_URL).catch(() => {});
+      }
+    });
+
+    document.getElementById("btnSwitchOperator").addEventListener("click", () => {
+      try {
+        sessionStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+      applySessionView();
+    });
+
+    applySessionView();
+  </script>
+</body>
+</html>

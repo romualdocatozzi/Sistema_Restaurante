@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cardápio Virtual</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.3rem;
+      color: #ff9d5c;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .categories-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .cat-btn {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat-btn:hover {
+      background: var(--surface-3);
+    }
+
+    .cat-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 18px 16px 32px;
+    }
+
+    .section-block {
+      margin-bottom: 26px;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      font-size: 1.08rem;
+      color: #ff9d5c;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .items-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .menu-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .card-titles {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .item-name {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .item-subtitle {
+      margin: 6px 0 0;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .photo-box {
+      flex: 0 0 124px;
+      width: 124px;
+      height: 96px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      border-radius: 7px;
+    }
+
+    .item-desc {
+      margin: 0;
+      font-size: 0.82rem;
+      color: #d6e0ea;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .prices-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+      padding-top: 8px;
+      margin-top: auto;
+    }
+
+    .price-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .price-label {
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-align: right;
+      text-transform: uppercase;
+    }
+
+    .price-value {
+      color: #ff9d5c;
+      font-weight: 700;
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
+
+    .empty-box {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .footer-note {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 16px 24px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 1100px) {
+      .items-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .items-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card-top-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .photo-box {
+        order: -1;
+        flex: none;
+        width: 100%;
+        height: 185px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <h1 class="brand-title">Cardápio Virtual</h1>
+      <p class="brand-subtitle">Consulte as opções e chame o atendimento para fazer o seu pedido.</p>
+
+      <div class="controls-row">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Buscar prato, lanche, porção ou bebida..."
+          aria-label="Buscar item no cardápio"
+        />
+
+        <nav id="categoriesBar" class="categories-bar" aria-label="Categorias do cardápio"></nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="menuSections"></div>
+  </main>
+
+  <footer class="footer-note">
+    Pedidos e lançamentos são realizados pela equipe de atendimento.
+  </footer>
+
+  <script>
+    const MENU_CATALOG = [
+      {
+        id: "ITEM-01",
+        category: "BURGERS & PARRILLA",
+        name: "BURGER CASA",
+        subtitle: "BLEND NA BRASA • 160G",
+        description: "Blend bovino grelhado na brasa, queijo cheddar, molho especial da casa, picles e pão brioche tostado na manteiga.",
+        destination: "KITCHEN",
+        price1Label: "INDIVIDUAL",
+        price1: 36.0,
+        price2Label: "COMBO BATATA + BEBIDA",
+        price2: 49.0,
+        photoUrl: "",
+        available: true
+      },
+      {
+        id: "ITEM-02",
+        category: "BURGERS & PARRILLA",
+        name: "PARRILLA MISTA",
+        subtitle: "CORTES NOBRES • SERVE 2 PESSOAS",
+        description: "Seleção de cortes grelhados na parrilla com chimichurri artesanal, farofa da casa e vinagrete fresco.",
+        destination: "KITCHEN",
+        price1Label: "",
+        price1: 89.0,
+        price2Label: "",
+        price2: null,
+        photoUrl: "",
+        available: true
+      },
+      {
+        id: "ITEM-03",
+        category: "PORÇÕES",
+        name: "BATATA RÚSTICA",
+        subtitle: "PORÇÃO COMPARTILHADA • 450G",
+        description: "Batatas cortadas à mão com casca, fritas até ficarem crocantes por fora e macias por dentro, finalizadas com ervas e páprica.",
+        destination: "KITCHEN",
+        price1Label: "PORÇÃO INTEIRA",
+        price1: 24.0,
+        price2Label: "MEIA PORÇÃO",
+        price2: 15.0,
+        photoUrl: "",
+        available: true
+      },
+      {
+        id: "ITEM-04",
+        category: "BEBIDAS",
+        name: "CHOPP 300ML",
+        subtitle: "PILSEN GELADO • PRESSÃO",
+        description: "Chopp claro leve e refrescante, tirado na pressão com colarinho cremoso na temperatura ideal.",
+        destination: "BAR",
+        price1Label: "300ML",
+        price1: 12.0,
+        price2Label: "CALDERETA 500ML",
+        price2: 18.0,
+        photoUrl: "",
+        available: true
+      },
+      {
+        id: "ITEM-05",
+        category: "BEBIDAS",
+        name: "REFRI LATA",
+        subtitle: "LATA 350ML",
+        description: "Refrigerante bem gelado em lata de 350ml.",
+        destination: "BAR",
+        price1Label: "",
+        price1: 7.0,
+        price2Label: "",
+        price2: null,
+        photoUrl: "",
+        available: false
+      }
+    ];
+
+    let selectedCategory = "TODOS";
+    let searchQuery = "";
+
+    function formatAmount(value) {
+      return Number(value || 0).toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function hasSecondPrice(item) {
+      return item.price2 !== null && item.price2 !== undefined && item.price2 !== "" && Number(item.price2) > 0;
+    }
+
+    function getActiveItems() {
+      return MENU_CATALOG.filter((item) => Boolean(item.available));
+    }
+
+    function getCategories() {
+      const unique = Array.from(new Set(getActiveItems().map((item) => item.category)));
+      return ["TODOS", ...unique];
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById("categoriesBar");
+      const categories = getCategories();
+
+      if (!categories.includes(selectedCategory)) {
+        selectedCategory = "TODOS";
+      }
+
+      bar.innerHTML = categories.map((cat) => {
+        const activeClass = selectedCategory === cat ? "active" : "";
+        return `<button class="cat-btn ${activeClass}" data-cat="${cat}" type="button">${cat}</button>`;
+      }).join("");
+
+      bar.querySelectorAll(".cat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedCategory = btn.dataset.cat;
+          renderCategories();
+          renderMenu();
+        });
+      });
+    }
+
+    function matchesFilter(item) {
+      if (!item.available) return false;
+      const categoryOk = selectedCategory === "TODOS" || item.category === selectedCategory;
+      if (!categoryOk) return false;
+
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.subtitle || "").toLowerCase().includes(q) ||
+        (item.description || "").toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+      );
+    }
+
+    function renderPrices(item) {
+      const rows = [];
+      const twoPrices = hasSecondPrice(item);
+      const p1Label = (item.price1Label || "").trim();
+      const p2Label = (item.price2Label || "").trim();
+
+      if (item.price1 !== null && item.price1 !== undefined && item.price1 !== "") {
+        rows.push(`
+          <div class="price-row">
+            ${p1Label ? `<span class="price-label">${p1Label}</span>` : ""}
+            <span class="price-value">R$ ${formatAmount(item.price1)}</span>
+          </div>
+        `);
+      }
+
+      if (twoPrices) {
+        rows.push(`
+          <div class="price-row">
+            ${p2Label ? `<span class="price-label">${p2Label}</span>` : ""}
+            <span class="price-value">R$ ${formatAmount(item.price2)}</span>
+          </div>
+        `);
+      }
+
+      return rows.length ? `<div class="prices-box">${rows.join("")}</div>` : "";
+    }
+
+    function renderPhoto(item) {
+      if (item.photoUrl && item.photoUrl.trim()) {
+        return `
+          <div class="photo-box">
+            <img src="${item.photoUrl.trim()}" alt="${item.name}" onerror="this.parentElement.innerHTML='<span>FOTO DO ITEM</span>'" />
+          </div>
+        `;
+      }
+      return `
+        <div class="photo-box">
+          <span>FOTO DO ITEM</span>
+        </div>
+      `;
+    }
+
+    function renderCard(item) {
+      return `
+        <article class="menu-card">
+          <div class="card-top-row">
+            <div class="card-titles">
+              <h3 class="item-name">${item.name}</h3>
+              ${item.subtitle ? `<p class="item-subtitle">${item.subtitle}</p>` : ""}
+            </div>
+            ${renderPhoto(item)}
+          </div>
+          ${item.description ? `<p class="item-desc">${item.description}</p>` : ""}
+          ${renderPrices(item)}
+        </article>
+      `;
+    }
+
+    function renderMenu() {
+      const container = document.getElementById("menuSections");
+      const filtered = MENU_CATALOG.filter(matchesFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="empty-box">
+            Nenhum item encontrado para o filtro ou busca informada.
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = filtered.reduce((acc, item) => {
+        if (!acc[item.category]) acc[item.category] = [];
+        acc[item.category].push(item);
+        return acc;
+      }, {});
+
+      container.innerHTML = Object.entries(grouped).map(([category, items]) => `
+        <section class="section-block" aria-label="${category}">
+          <h2 class="section-title">${category}</h2>
+          <div class="items-grid">
+            ${items.map(renderCard).join("")}
+          </div>
+        </section>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (event) => {
+      searchQuery = event.target.value || "";
+      renderMenu();
+    });
+
+    renderCategories();
+    renderMenu();
+  </script>
+</body>
+</html>
