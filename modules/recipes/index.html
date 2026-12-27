@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fichas Técnicas — Sistema de Restaurante</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+      --ok: #38b27b;
+      --warn: #e5a93c;
+      --low: #d94848;
+      --error: #ff7b77;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left,
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.12rem;
+      color: #ff9d5c;
+    }
+
+    .operator-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .operator-pill strong {
+      color: #ff9d5c;
+    }
+
+    .role-tag {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .btn {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: var(--surface-3);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn.danger {
+      background: rgba(217, 72, 72, 0.16);
+      border-color: rgba(217, 72, 72, 0.55);
+      color: #ff9c99;
+    }
+
+    .btn.sm {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 16px 36px;
+    }
+
+    .layout-split {
+      display: grid;
+      grid-template-columns: 365px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .catalog-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .catalog-title-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.98rem;
+      color: #ff9d5c;
+    }
+
+    .catalog-total-badge {
+      background: rgba(224, 122, 56, 0.18);
+      border: 1px solid rgba(224, 122, 56, 0.45);
+      color: #ffb07a;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .catalog-controls {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .catalog-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .category-group {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .category-group-header {
+      background: var(--surface-3);
+      padding: 7px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #ff9d5c;
+      text-transform: uppercase;
+    }
+
+    .category-count {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+    }
+
+    .category-group-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .recipe-item-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .recipe-item-btn:hover {
+      background: var(--surface-3);
+    }
+
+    .recipe-item-btn.active {
+      border-color: var(--accent);
+      background: rgba(224, 122, 56, 0.16);
+    }
+
+    .recipe-item-title {
+      font-weight: 700;
+      font-size: 0.86rem;
+      display: block;
+    }
+
+    .recipe-item-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .recipe-item-cost {
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: #ff9d5c;
+      white-space: nowrap;
+    }
+
+    .empty-catalog {
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .required-star {
+      color: var(--error);
+      font-weight: 700;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin: 12px 0 14px;
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cost-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .mini-metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .mini-metric span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .mini-metric strong {
+      display: block;
+      font-size: 1.05rem;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .mini-metric strong.accent {
+      color: #ff9d5c;
+    }
+
+    .mini-metric strong.ok {
+      color: #7ee2b3;
+    }
+
+    .mini-metric strong.warn {
+      color: #ff9c99;
+    }
+
+    .table-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 820px;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th,
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-3);
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ing-add-bar {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.5fr) 95px 95px 88px 105px auto;
+      gap: 8px;
+      align-items: end;
+      margin-top: 10px;
+      margin-bottom: 12px;
+    }
+
+    .validation-msg {
+      color: var(--error);
+      font-size: 0.82rem;
+      font-weight: 700;
+      min-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 1020px) {
+      .layout-split {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics-strip,
+      .cost-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ing-add-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .metrics-strip,
+      .cost-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="btn" href="../../index.html">← Painel ADM</a>
+      <h1 class="page-title">Fichas Técnicas</h1>
+    </div>
+
+    <div class="topbar-right">
+      <div class="operator-pill">
+        Operador: <strong id="recipeOperatorName">GERENCIA 01</strong>
+        <span id="recipeRoleLabel" class="role-tag">(Gerência)</span>
+      </div>
+      <button id="btnNewRecipe" class="btn primary" type="button">+ Nova Ficha Técnica</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout-split">
+      <aside class="panel-box" aria-label="Receitas cadastradas agrupadas por categoria">
+        <div class="catalog-header-row">
+          <div class="catalog-title-wrap">
+            <h2 class="section-title">Receitas Cadastradas</h2>
+            <span id="catalogTotalCount" class="catalog-total-badge">0</span>
+          </div>
+          <button id="btnClearCatalogFilters" class="btn sm" type="button">Limpar</button>
+        </div>
+
+        <div class="catalog-controls">
+          <label for="searchRecipeInput">Buscar Receita ou Ingrediente</label>
+          <input id="searchRecipeInput" type="search" placeholder="EX.: PARRILLA 58, BATATA, CHEDDAR..." />
+
+          <div id="categoryFilterPills" class="filter-pills" role="group" aria-label="Filtrar por categoria"></div>
+        </div>
+
+        <div id="recipeCatalogGroups" class="catalog-groups"></div>
+      </aside>
+
+      <div class="panel-box" aria-label="Detalhes e ingredientes da ficha técnica">
+        <h2 class="section-title" id="editorHeading">Dados da Ficha Técnica</h2>
+
+        <div class="form-grid">
+          <div style="grid-column: span 2;">
+            <label for="recNameInput">Nome da Preparação <span class="required-star">*</span></label>
+            <input id="recNameInput" type="text" placeholder="EX.: PARRILLA 58 BURGER" />
+          </div>
+
+          <div>
+            <label for="recCategorySelect">Categoria</label>
+            <select id="recCategorySelect"></select>
+          </div>
+
+          <div>
+            <label for="recYieldInput">Rendimento (Porções / Un.)</label>
+            <input id="recYieldInput" type="number" min="0.1" step="0.1" value="1" />
+          </div>
+
+          <div>
+            <label for="recPrepTimeInput">Tempo Preparo (Min)</label>
+            <input id="recPrepTimeInput" type="number" min="0" step="1" value="15" />
+          </div>
+
+          <div>
+            <label for="recSalePriceInput">Preço de Venda (#,##)</label>
+            <input id="recSalePriceInput" type="number" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="mini-metric">
+            <span>Peso Bruto Total</span>
+            <strong id="metricTotalPb">0 G/UN</strong>
+          </div>
+          <div class="mini-metric">
+            <span>Peso Líquido Total</span>
+            <strong id="metricTotalPl">0 G/UN</strong>
+          </div>
+          <div class="mini-metric">
+            <span>Peso / Porção</span>
+            <strong id="metricPortionWeight">0 G/UN</strong>
+          </div>
+          <div class="mini-metric">
+            <span>Custo Total Ficha (#,##)</span>
+            <strong id="metricTotalCost">0,00</strong>
+          </div>
+        </div>
+
+        <div class="cost-strip">
+          <div class="mini-metric">
+            <span>Custo / Porção (#,##)</span>
+            <strong id="recipeUnitCost" class="accent">0,00</strong>
+          </div>
+          <div class="mini-metric">
+            <span>Preço Praticado (#,##)</span>
+            <strong id="recipeSalePrice">0,00</strong>
+          </div>
+          <div class="mini-metric">
+            <span>CMV Estimado (%)</span>
+            <strong id="recipeCmvPct" class="ok">0,0%</strong>
+          </div>
+        </div>
+
+        <h3 class="section-title">Ingredientes (PB, PL e Fator de Correção)</h3>
+
+        <div class="ing-add-bar">
+          <div>
+            <label for="ingNameInput">Ingrediente <span class="required-star">*</span></label>
+            <input id="ingNameInput" type="text" list="baseIngredientsList" placeholder="EX.: BLEND BOVINO, PÃO BRIOCHE..." />
+            <datalist id="baseIngredientsList"></datalist>
+          </div>
+
+          <div>
+            <label for="ingUnitSelect">Unid.</label>
+            <select id="ingUnitSelect">
+              <option value="G">G</option>
+              <option value="KG">KG</option>
+              <option value="ML">ML</option>
+              <option value="L">L</option>
+              <option value="UN">UN</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="ingPbInput">Peso Bruto (PB)</label>
+            <input id="ingPbInput" type="number" min="0.01" step="0.01" placeholder="180" />
+          </div>
+
+          <div>
+            <label for="ingPlInput">Peso Líquido (PL)</label>
+            <input id="ingPlInput" type="number" min="0.01" step="0.01" placeholder="165" />
+          </div>
+
+          <div>
+            <label for="ingUnitCostInput">Custo Un. (#,##)</label>
+            <input id="ingUnitCostInput" type="number" min="0" step="0.01" placeholder="34,00" />
+          </div>
+
+          <div>
+            <button id="btnAddIngredient" class="btn primary" type="button">+ Incluir</button>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ingrediente</th>
+                  <th>Unid.</th>
+                  <th>PB</th>
+                  <th>PL</th>
+                  <th>FC (PB/PL)</th>
+                  <th>Custo Un.</th>
+                  <th>Subtotal (#,##)</th>
+                  <th>% Custo</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="ingredientsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <label for="recPrepText">Modo de Preparo (1 passo por linha)</label>
+          <textarea id="recPrepText" placeholder="EX.: SELAGAR O BLEND NA PARRILLA POR 2 MINUTOS DE CADA LADO.&#10;TOSTAR O PÃO BRIOCHE COM MANTEIGA E MONTAR."></textarea>
+        </div>
+
+        <div id="recipeValidationMsg" class="validation-msg" role="alert"></div>
+
+        <div class="action-bar">
+          <button id="btnDeleteRecipe" class="btn danger sm" type="button">Excluir Ficha</button>
+          <button id="btnSaveRecipe" class="btn primary" type="button">Salvar Ficha Técnica</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const SESSION_KEY = "restaurant_session";
+    const RECIPE_CATEGORIES = [
+      "HAMBÚRGUER",
+      "ENTRADA",
+      "PRINCIPAL",
+      "ACOMPANHAMENTO",
+      "MOLHO",
+      "BEBIDA"
+    ];
+
+    function toUpperPtBr(text) {
+      return String(text || "").toLocaleUpperCase("pt-BR");
+    }
+
+    function formatBrlNum(val) {
+      return Number(val || 0).toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatNumBr(val, decimals = 2) {
+      const n = Number(val || 0);
+      if (Number.isInteger(n)) return String(n);
+      return n.toLocaleString("pt-BR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function resolveSession() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+        if (saved && saved.operator) {
+          return {
+            operator: toUpperPtBr(saved.operator),
+            role: saved.role === "MANAGER" ? "MANAGER" : "WAITER"
+          };
+        }
+      } catch (_) {}
+      return { operator: "GERENCIA 01", role: "MANAGER" };
+    }
+
+    const session = resolveSession();
+    document.getElementById("recipeOperatorName").textContent = session.operator;
+    document.getElementById("recipeRoleLabel").textContent =
+      session.role === "MANAGER" ? "(Gerência)" : "(Operador)";
+
+    const recCategorySelect = document.getElementById("recCategorySelect");
+    recCategorySelect.innerHTML = RECIPE_CATEGORIES
+      .map((c) => `<option value="${c}">${c}</option>`)
+      .join("");
+
+    const BASE_INGREDIENTS = [
+      { name: "BLEND BOVINO", unit: "G", unitCost: 0.034 },
+      { name: "PÃO BRIOCHE", unit: "UN", unitCost: 2.1 },
+      { name: "QUEIJO CHEDDAR FATIA", unit: "G", unitCost: 0.052 },
+      { name: "BACON FATIADO", unit: "G", unitCost: 0.045 },
+      { name: "MOLHO DA CASA", unit: "G", unitCost: 0.024 }
+    ];
+
+    document.getElementById("baseIngredientsList").innerHTML = BASE_INGREDIENTS
+      .map((i) => `<option value="${i.name}"></option>`)
+      .join("");
+
+    let recipes = [
+      {
+        id: "REC-1",
+        name: "PARRILLA 58 BURGER",
+        category: "HAMBÚRGUER",
+        yieldQty: 1,
+        prepTime: 14,
+        salePrice: 38.0,
+        ingredients: [
+          { name: "PÃO BRIOCHE", unit: "UN", pb: 1, pl: 1, unitCost: 2.1 },
+          { name: "BLEND BOVINO", unit: "G", pb: 180, pl: 165, unitCost: 0.034 },
+          { name: "QUEIJO CHEDDAR FATIA", unit: "G", pb: 40, pl: 40, unitCost: 0.052 },
+          { name: "BACON FATIADO", unit: "G", pb: 35, pl: 30, unitCost: 0.045 },
+          { name: "MOLHO DA CASA", unit: "G", pb: 30, pl: 30, unitCost: 0.024 }
+        ],
+        prepSteps: [
+          "AQUECER A CHAPA/PARRILLA E SELAGAR O BLEND BOVINO ATÉ O PONTO SOLICITADO.",
+          "ADICIONAR O QUEIJO CHEDDAR SOBRE A CARNE NO FINAL DO PREPARO PARA DERRETER.",
+          "TOSTAR LEVE O PÃO BRIOCHE, APLICAR O MOLHO DA CASA E MONTAR COM O BACON CROCANTE."
+        ]
+      },
+      {
+        id: "REC-2",
+        name: "BATATA RÚSTICA COM ERVAS",
+        category: "ACOMPANHAMENTO",
+        yieldQty: 4,
+        prepTime: 20,
+        salePrice: 24.0,
+        ingredients: [
+          { name: "BATATA INGLESA", unit: "G", pb: 1000, pl: 920, unitCost: 0.009 },
+          { name: "AZEITE DE OLIVA", unit: "ML", pb: 40, pl: 40, unitCost: 0.038 },
+          { name: "ALECRIM FRESCO", unit: "G", pb: 15, pl: 10, unitCost: 0.06 }
+        ],
+        prepSteps: [
+          "HIGIENIZAR E CORTAR AS BATATAS EM CANOAS COM CASCA.",
+          "PRÉ-COZINHAR EM ÁGUA FERVENTE POR 6 MINUTOS, ESCORRER E SECAR BEM.",
+          "TEMPERAR COM AZEITE, SAL E ALECRIM E LEVAR AO FORNO OU FRITADEIRA ATÉ DOURAR."
+        ]
+      }
+    ];
+
+    let selectedRecipeId = recipes[0].id;
+    let draftRecipe = cloneRecipe(recipes[0]);
+    let catalogSearch = "";
+    let catalogCategory = "ALL";
+
+    function cloneRecipe(rec) {
+      return {
+        ...rec,
+        ingredients: (rec.ingredients || []).map((i) => ({ ...i })),
+        prepSteps: [...(rec.prepSteps || [])]
+      };
+    }
+
+    function calcCorrectionFactor(ing) {
+      const pb = Number(ing.pb || 0);
+      const pl = Number(ing.pl || 0);
+      if (pb <= 0 || pl <= 0) return 1;
+      return pb / pl;
+    }
+
+    function calcIngredientCost(ing) {
+      return Number(ing.pl || 0) * Number(ing.unitCost || 0);
+    }
+
+    function calcRecipeSummary(rec) {
+      const ings = rec.ingredients || [];
+      const totalCost = ings.reduce((acc, i) => acc + calcIngredientCost(i), 0);
+      const totalPb = ings.reduce((acc, i) => acc + Number(i.pb || 0), 0);
+      const totalPl = ings.reduce((acc, i) => acc + Number(i.pl || 0), 0);
+      const yieldQty = Math.max(0.1, Number(rec.yieldQty || 1));
+      const unitCost = totalCost / yieldQty;
+      const portionWeight = totalPl / yieldQty;
+      const salePrice = Number(rec.salePrice || 0);
+      const cmvPct = salePrice > 0 ? (unitCost / salePrice) * 100 : 0;
+
+      return {
+        totalCost,
+        totalPb,
+        totalPl,
+        yieldQty,
+        unitCost,
+        portionWeight,
+        salePrice,
+        cmvPct
+      };
+    }
+
+    function renderFilterPills() {
+      const pillsWrap = document.getElementById("categoryFilterPills");
+      const options = ["ALL", ...RECIPE_CATEGORIES];
+
+      pillsWrap.innerHTML = options.map((cat) => {
+        const label = cat === "ALL" ? "TODAS" : cat;
+        const active = catalogCategory === cat;
+        return `<button class="filter-pill ${active ? "active" : ""}" data-cat-filter="${cat}" type="button">${label}</button>`;
+      }).join("");
+
+      pillsWrap.querySelectorAll("button[data-cat-filter]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          catalogCategory = btn.dataset.catFilter;
+          renderFilterPills();
+          renderRecipeCatalogGroups();
+        });
+      });
+    }
+
+    function renderRecipeCatalogGroups() {
+      const container = document.getElementById("recipeCatalogGroups");
+      document.getElementById("catalogTotalCount").textContent = String(recipes.length);
+
+      const q = catalogSearch.trim().toLowerCase();
+      const filtered = recipes.filter((r) => {
+        if (catalogCategory !== "ALL" && r.category !== catalogCategory) return false;
+        if (!q) return true;
+        const matchName = (r.name || "").toLowerCase().includes(q);
+        const matchCat = (r.category || "").toLowerCase().includes(q);
+        const matchIng = (r.ingredients || []).some((i) => (i.name || "").toLowerCase().includes(q));
+        return matchName || matchCat || matchIng;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-catalog">Nenhuma ficha técnica encontrada com os filtros atuais.</div>`;
+        return;
+      }
+
+      const orderedCategories = catalogCategory === "ALL"
+        ? RECIPE_CATEGORIES.filter((c) => filtered.some((r) => r.category === c))
+        : [catalogCategory];
+
+      const extraCategories = [...new Set(filtered.map((r) => r.category))]
+        .filter((c) => !orderedCategories.includes(c));
+
+      const groups = [...orderedCategories, ...extraCategories];
+
+      container.innerHTML = groups.map((cat) => {
+        const items = filtered.filter((r) => r.category === cat);
+        if (!items.length) return "";
+
+        const itemsHtml = items.map((r) => {
+          const sum = calcRecipeSummary(r);
+          const active = r.id === selectedRecipeId;
+          return `
+            <button class="recipe-item-btn ${active ? "active" : ""}" data-rec-id="${r.id}" type="button">
+              <div>
+                <span class="recipe-item-title">${r.name}</span>
+                <span class="recipe-item-sub">REND.: ${formatNumBr(sum.yieldQty, 1)} • ${Number(r.prepTime || 0)} MIN</span>
+              </div>
+              <span class="recipe-item-cost">${formatBrlNum(sum.unitCost)}</span>
+            </button>
+          `;
+        }).join("");
+
+        return `
+          <section class="category-group" aria-label="Categoria ${cat}">
+            <div class="category-group-header">
+              <span>${cat}</span>
+              <span class="category-count">${items.length}</span>
+            </div>
+            <div class="category-group-body">
+              ${itemsHtml}
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      container.querySelectorAll("button[data-rec-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = recipes.find((item) => item.id === btn.dataset.recId);
+          if (!found) return;
+          selectedRecipeId = found.id;
+          draftRecipe = cloneRecipe(found);
+          syncEditorFromDraft();
+          renderRecipeCatalogGroups();
+          renderCalculations();
+        });
+      });
+    }
+
+    function syncEditorFromDraft() {
+      document.getElementById("editorHeading").textContent = draftRecipe.id
+        ? `Ficha Técnica — ${draftRecipe.name || "SEM TÍTULO"}`
+        : "Nova Ficha Técnica";
+      document.getElementById("recNameInput").value = draftRecipe.name || "";
+      document.getElementById("recCategorySelect").value = draftRecipe.category || "HAMBÚRGUER";
+      document.getElementById("recYieldInput").value = String(draftRecipe.yieldQty ?? 1);
+      document.getElementById("recPrepTimeInput").value = String(draftRecipe.prepTime ?? 15);
+      document.getElementById("recSalePriceInput").value = Number(draftRecipe.salePrice || 0).toFixed(2);
+      document.getElementById("recPrepText").value = (draftRecipe.prepSteps || []).join("\n");
+      document.getElementById("recipeValidationMsg").textContent = "";
+    }
+
+    function renderCalculations() {
+      const sum = calcRecipeSummary(draftRecipe);
+
+      document.getElementById("recipeUnitCost").textContent = formatBrlNum(sum.unitCost);
+      document.getElementById("recipeSalePrice").textContent = formatBrlNum(sum.salePrice);
+
+      const cmvEl = document.getElementById("recipeCmvPct");
+      if (sum.salePrice > 0) {
+        cmvEl.textContent = `${sum.cmvPct.toFixed(1).replace(".", ",")}%`;
+        cmvEl.className = sum.cmvPct <= 35 ? "ok" : "warn";
+      } else {
+        cmvEl.textContent = "0,0%";
+        cmvEl.className = "";
+      }
+
+      document.getElementById("metricTotalPb").textContent = `${formatNumBr(sum.totalPb, 1)} G/UN`;
+      document.getElementById("metricTotalPl").textContent = `${formatNumBr(sum.totalPl, 1)} G/UN`;
+      document.getElementById("metricPortionWeight").textContent = `${formatNumBr(sum.portionWeight, 1)} G/UN`;
+      document.getElementById("metricTotalCost").textContent = formatBrlNum(sum.totalCost);
+
+      const tbody = document.getElementById("ingredientsTableBody");
+      if (!draftRecipe.ingredients.length) {
+        tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px;">Nenhum ingrediente adicionado nesta ficha técnica.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = draftRecipe.ingredients.map((ing, idx) => {
+        const fc = calcCorrectionFactor(ing);
+        const subCost = calcIngredientCost(ing);
+        const pctCost = sum.totalCost > 0 ? (subCost / sum.totalCost) * 100 : 0;
+
+        return `
+          <tr>
+            <td><strong>${ing.name}</strong></td>
+            <td>${ing.unit}</td>
+            <td>${formatNumBr(ing.pb, 2)}</td>
+            <td>${formatNumBr(ing.pl, 2)}</td>
+            <td><strong>${fc.toFixed(2).replace(".", ",")}</strong></td>
+            <td>${formatBrlNum(ing.unitCost)}</td>
+            <td><strong>${formatBrlNum(subCost)}</strong></td>
+            <td>${pctCost.toFixed(1).replace(".", ",")}%</td>
+            <td>
+              <button class="btn sm danger" data-remove-ing="${idx}" type="button">Remover</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll("button[data-remove-ing]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.removeIng);
+          draftRecipe.ingredients.splice(i, 1);
+          renderCalculations();
+        });
+      });
+    }
+
+    document.getElementById("searchRecipeInput").addEventListener("input", (e) => {
+      catalogSearch = e.target.value || "";
+      renderRecipeCatalogGroups();
+    });
+
+    document.getElementById("btnClearCatalogFilters").addEventListener("click", () => {
+      catalogSearch = "";
+      catalogCategory = "ALL";
+      document.getElementById("searchRecipeInput").value = "";
+      renderFilterPills();
+      renderRecipeCatalogGroups();
+    });
+
+    document.getElementById("recNameInput").addEventListener("input", (e) => {
+      draftRecipe.name = toUpperPtBr(e.target.value);
+    });
+
+    document.getElementById("recCategorySelect").addEventListener("change", (e) => {
+      draftRecipe.category = e.target.value;
+    });
+
+    document.getElementById("recYieldInput").addEventListener("input", (e) => {
+      draftRecipe.yieldQty = Number(e.target.value || 1);
+      renderCalculations();
+    });
+
+    document.getElementById("recPrepTimeInput").addEventListener("input", (e) => {
+      draftRecipe.prepTime = Number(e.target.value || 0);
+    });
+
+    document.getElementById("recSalePriceInput").addEventListener("input", (e) => {
+      draftRecipe.salePrice = Number(e.target.value || 0);
+      renderCalculations();
+    });
+
+    document.getElementById("recPrepText").addEventListener("input", (e) => {
+      draftRecipe.prepSteps = e.target.value
+        .split(/\r?\n/)
+        .map((line) => toUpperPtBr(line.trim()))
+        .filter(Boolean);
+    });
+
+    document.getElementById("ingNameInput").addEventListener("change", (e) => {
+      const chosen = toUpperPtBr(e.target.value.trim());
+      const base = BASE_INGREDIENTS.find((b) => b.name === chosen);
+      if (base) {
+        document.getElementById("ingUnitSelect").value = base.unit;
+        document.getElementById("ingUnitCostInput").value = String(base.unitCost);
+      }
+    });
+
+    document.getElementById("btnAddIngredient").addEventListener("click", () => {
+      const nameEl = document.getElementById("ingNameInput");
+      const unitEl = document.getElementById("ingUnitSelect");
+      const pbEl = document.getElementById("ingPbInput");
+      const plEl = document.getElementById("ingPlInput");
+      const costEl = document.getElementById("ingUnitCostInput");
+      const msgEl = document.getElementById("recipeValidationMsg");
+
+      msgEl.textContent = "";
+      const name = toUpperPtBr(nameEl.value.trim());
+      const unit = unitEl.value;
+      const pb = Number(pbEl.value);
+      const pl = Number(plEl.value);
+      const unitCost = Number(costEl.value);
+
+      if (!name) {
+        msgEl.textContent = "Informe o nome do ingrediente.";
+        nameEl.focus();
+        return;
+      }
+
+      if (Number.isNaN(pb) || pb <= 0 || Number.isNaN(pl) || pl <= 0) {
+        msgEl.textContent = "Informe Peso Bruto (PB) e Peso Líquido (PL) maiores que zero.";
+        pbEl.focus();
+        return;
+      }
+
+      if (Number.isNaN(unitCost) || unitCost < 0) {
+        msgEl.textContent = "Informe um custo unitário válido (0 ou maior).";
+        costEl.focus();
+        return;
+      }
+
+      draftRecipe.ingredients.push({
+        name,
+        unit,
+        pb,
+        pl,
+        unitCost
+      });
+
+      nameEl.value = "";
+      pbEl.value = "";
+      plEl.value = "";
+      costEl.value = "";
+      renderCalculations();
+      nameEl.focus();
+    });
+
+    document.getElementById("btnNewRecipe").addEventListener("click", () => {
+      selectedRecipeId = null;
+      draftRecipe = {
+        id: null,
+        name: "",
+        category: "HAMBÚRGUER",
+        yieldQty: 1,
+        prepTime: 15,
+        salePrice: 0,
+        ingredients: [],
+        prepSteps: []
+      };
+      syncEditorFromDraft();
+      renderRecipeCatalogGroups();
+      renderCalculations();
+      document.getElementById("recNameInput").focus();
+    });
+
+    document.getElementById("btnSaveRecipe").addEventListener("click", () => {
+      const msgEl = document.getElementById("recipeValidationMsg");
+      const name = toUpperPtBr(document.getElementById("recNameInput").value.trim());
+      const yieldQty = Math.max(0.1, Number(document.getElementById("recYieldInput").value || 1));
+      const prepTime = Math.max(0, Number(document.getElementById("recPrepTimeInput").value || 0));
+      const salePrice = Math.max(0, Number(document.getElementById("recSalePriceInput").value || 0));
+      const steps = document.getElementById("recPrepText").value
+        .split(/\r?\n/)
+        .map((s) => toUpperPtBr(s.trim()))
+        .filter(Boolean);
+
+      if (!name) {
+        msgEl.textContent = "Informe o nome da ficha técnica antes de salvar.";
+        document.getElementById("recNameInput").focus();
+        return;
+      }
+
+      draftRecipe.name = name;
+      draftRecipe.category = document.getElementById("recCategorySelect").value;
+      draftRecipe.yieldQty = yieldQty;
+      draftRecipe.prepTime = prepTime;
+      draftRecipe.salePrice = salePrice;
+      draftRecipe.prepSteps = steps;
+
+      if (draftRecipe.id) {
+        const idx = recipes.findIndex((r) => r.id === draftRecipe.id);
+        if (idx >= 0) {
+          recipes[idx] = cloneRecipe(draftRecipe);
+        }
+      } else {
+        draftRecipe.id = `REC-${Date.now()}`;
+        recipes.unshift(cloneRecipe(draftRecipe));
+      }
+
+      selectedRecipeId = draftRecipe.id;
+      msgEl.style.color = "#7ee2b3";
+      msgEl.textContent = "FICHA TÉCNICA SALVA COM SUCESSO.";
+      setTimeout(() => {
+        msgEl.style.color = "";
+        msgEl.textContent = "";
+      }, 2500);
+
+      renderRecipeCatalogGroups();
+      renderCalculations();
+    });
+
+    document.getElementById("btnDeleteRecipe").addEventListener("click", () => {
+      if (!draftRecipe.id) return;
+      recipes = recipes.filter((r) => r.id !== draftRecipe.id);
+      if (recipes.length) {
+        selectedRecipeId = recipes[0].id;
+        draftRecipe = cloneRecipe(recipes[0]);
+      } else {
+        selectedRecipeId = null;
+        draftRecipe = {
+          id: null,
+          name: "",
+          category: "HAMBÚRGUER",
+          yieldQty: 1,
+          prepTime: 15,
+          salePrice: 0,
+          ingredients: [],
+          prepSteps: []
+        };
+      }
+      syncEditorFromDraft();
+      renderRecipeCatalogGroups();
+      renderCalculations();
+    });
+
+    renderFilterPills();
+    syncEditorFromDraft();
+    renderRecipeCatalogGroups();
+    renderCalculations();
+  </script>
+</body>
+</html>
