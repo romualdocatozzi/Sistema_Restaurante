@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financeiro &amp; Histórico — Sistema de Restaurante</title>
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <style>
+    :root { --bg: #0f1419; --surface: #182028; --surface-2: #212c37; --text: #eef2f6; --muted: #9fb0c0; --accent: #e07a38; --border: #2e3c4a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--text); }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+    .topbar-left, .topbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .topbar h1 { margin: 0; font-size: 1.08rem; color: #ff9d5c; }
+    .btn { text-decoration: none; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.84rem; font-weight: 700; cursor: pointer; }
+    .container { max-width: 1240px; margin: 0 auto; padding: 18px; }
+    .kpis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .kpi-card span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .kpi-card strong { display: block; font-size: 1.3rem; color: #8be2b9; margin-top: 4px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 1rem; color: #ff9d5c; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.78rem; }
+    .btn-mini { padding: 4px 8px; border-radius: 5px; border: 1px solid var(--accent); background: rgba(224, 122, 56, 0.2); color: #ff9d5c; cursor: pointer; font-size: 0.76rem; }
+    .ok-text { color: #8be2b9; font-weight: 700; font-size: 0.78rem; }
+    .audit-list { margin: 0; padding-left: 18px; font-size: 0.82rem; display: flex; flex-direction: column; gap: 6px; }
+    .muted { color: var(--muted); }
+    .pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>07 · Financeiro &amp; Histórico</h1>
+    </div>
+    <div class="topbar-right">
+      <div class="pill">Operador: <strong id="finOperatorName">GERENCIA 01</strong></div>
+      <a id="btnLogoutFinance" class="btn" href="/Sistema_Restaurante/index.html?login=1">Trocar Operador / Sair</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpis-grid">
+      <div class="kpi-card"><span>Movimentações / Fechamentos</span><strong id="kpiTotalSales">R$ 0,00</strong></div>
+      <div class="kpi-card"><span>Total de Cancelamentos</span><strong id="kpiTotalCancels">R$ 0,00</strong></div>
+      <div class="kpi-card"><span>Lançamentos Registrados</span><strong id="kpiEntriesCount">0</strong></div>
+    </section>
+
+    <section class="card">
+      <h2>Lançamentos Financeiros e Fechamentos de Conta</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Data/Hora</th><th>Origem / Ref</th><th>Cliente</th><th>Forma</th><th>Valor</th><th>Ação</th></tr>
+          </thead>
+          <tbody id="financeEntriesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Histórico de Cancelamentos</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Data/Hora</th><th>Comanda/Pedido</th><th>Item</th><th>Valor</th><th>Motivo / Operador</th></tr>
+          </thead>
+          <tbody id="financeCancelsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Log de Auditoria</h2>
+      <ul id="financeAuditList" class="audit-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="./finance.js"></script>
+</body>
+</html>

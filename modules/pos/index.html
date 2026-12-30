@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDV Balcão &amp; Delivery — Sistema de Restaurante</title>
+  <link rel="stylesheet" href="../../shared/components.css" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+      --ok: #8be2b9;
+      --warn: #ffd479;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #ff9d5c;
+    }
+
+    .operator-pill, .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .operator-pill strong { color: #ff9d5c; }
+    .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
+
+    .btn {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-3); }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .pos-layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #ff9d5c;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 10px;
+    }
+
+    .product-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .product-tile:hover { border-color: var(--accent); }
+    .product-name { font-weight: 700; font-size: 0.9rem; color: #ff9d5c; }
+    .product-meta { font-size: 0.75rem; color: var(--muted); }
+    .product-price { font-weight: 700; font-size: 0.95rem; color: var(--ok); }
+
+    .cart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .cart-row {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-mini {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .totals-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .totals-line {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .totals-grand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ok);
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+    }
+
+    .status-banner {
+      min-height: 20px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--ok);
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th { color: var(--muted); font-size: 0.78rem; }
+    .muted { color: var(--muted); }
+    .delivery-only { display: none; }
+    .delivery-only.active { display: block; }
+  </style>
+</head>
+<body>
+  <header class="topbar"></header>
+
+  <main class="container">
+    <div class="pos-layout">
+      <div>
+        <section class="card">
+          <h2>Modalidade de Venda</h2>
+          <div class="mode-switch">
+            <button type="button" id="btnModeCounter" class="mode-btn active">Balcão / Retirada</button>
+            <button type="button" id="btnModeDelivery" class="mode-btn">Delivery (Entrega)</button>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="posCustomerName">Cliente / Identificação</label>
+              <input id="posCustomerName" type="text" placeholder="Ex: BALCAO 01 ou ROMUALDO" />
+            </div>
+            <div>
+              <label for="posPaymentMethod">Forma de Pagamento</label>
+              <select id="posPaymentMethod">
+                <option value="PIX">PIX</option>
+                <option value="CARTAO_CREDITO">CARTÃO DE CRÉDITO</option>
+                <option value="CARTAO_DEBITO">CARTÃO DE DÉBITO</option>
+                <option value="DINHEIRO">DINHEIRO</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="deliveryFields" class="delivery-only">
+            <div class="grid-2">
+              <div>
+                <label for="posCustomerPhone">Telefone / WhatsApp</label>
+                <input id="posCustomerPhone" type="text" placeholder="Ex: (19) 99999-0000" />
+              </div>
+              <div>
+                <label for="posDeliveryFee">Taxa de Entrega (R$)</label>
+                <input id="posDeliveryFee" type="text" inputmode="decimal" value="8,00" />
+              </div>
+            </div>
+            <div>
+              <label for="posDeliveryAddress">Endereço Completo de Entrega</label>
+              <input id="posDeliveryAddress" type="text" placeholder="Rua, número, bairro e complemento" />
+            </div>
+          </div>
+
+          <div>
+            <label for="posOrderNotes">Observação Geral do Pedido</label>
+            <input id="posOrderNotes" type="text" placeholder="Ex: talheres descartáveis, sem cebola" />
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Itens do Cardápio</h2>
+          <div id="posCatalogGrid" class="catalog-grid"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card">
+          <h2>Resumo do Pedido</h2>
+          <div id="posCartList" class="cart-list"></div>
+
+          <div class="totals-box">
+            <div class="totals-line">
+              <span class="muted">Subtotal dos Itens</span>
+              <strong id="posSubtotalText">R$ 0,00</strong>
+            </div>
+            <div class="totals-line">
+              <span class="muted">Taxa de Entrega</span>
+              <strong id="posDeliveryFeeText">R$ 0,00</strong>
+            </div>
+            <div class="totals-line totals-grand">
+              <span>Total do Pedido</span>
+              <span id="posGrandTotalText">R$ 0,00</span>
+            </div>
+          </div>
+
+          <button type="button" id="btnSubmitPosOrder" class="btn primary" style="width:100%;">
+            Confirmar Venda (Enviar ao KDS e Financeiro)
+          </button>
+          <div id="posStatusBanner" class="status-banner" role="status"></div>
+        </section>
+
+        <section class="card">
+          <h2>Pedidos PDV / Delivery Registrados</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Modalidade</th>
+                  <th>Cliente</th>
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody id="posRecentOrdersBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./pos.js"></script>
+</body>
+</html>

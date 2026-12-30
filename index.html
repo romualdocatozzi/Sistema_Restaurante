@@ -16,6 +16,7 @@
       --accent-hover: #c96626;
       --border: #2e3c4a;
       --error: #ff7b77;
+      --ok: #8be2b9;
     }
 
     * { box-sizing: border-box; }
@@ -150,14 +151,6 @@
       margin-bottom: 10px;
     }
 
-    .login-hint {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
     #adminView { display: none; }
     #adminView.active { display: block; }
 
@@ -192,12 +185,41 @@
       color: var(--muted);
     }
 
-    .section-heading {
-      margin: 0 0 12px;
-      font-size: 0.98rem;
-      color: #ff9d5c;
+    .banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .test-status-msg {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ok);
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+
+    .section-header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .section-heading {
+      margin: 0;
+      font-size: 0.98rem;
+      color: #ff9d5c;
+    }
+
+    .section-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
     }
 
     .modules-grid {
@@ -220,6 +242,33 @@
 
     .module-card.featured {
       border-color: rgba(224, 122, 56, 0.55);
+    }
+
+    .module-step {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .module-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .module-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #8be2b9;
+      background: rgba(139, 226, 185, 0.12);
+      border: 1px solid rgba(139, 226, 185, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
     }
 
     .module-title {
@@ -316,16 +365,9 @@
       <h1 class="page-title">Painel ADM — Sistema de Restaurante</h1>
     </div>
 
-    <div class="topbar-right" id="adminTopbarActions" style="display:none;">
-      <div class="operator-pill">
-        Operador: <strong id="admOperatorName">GERENCIA 01</strong>
-        <span id="admRoleLabel" class="role-tag">(Gerência)</span>
-      </div>
-      <button id="btnSwitchOperator" class="btn" type="button">Trocar Senha / Sair</button>
-    </div>
+    <div class="topbar-right" id="adminTopbarActions" style="display:none;"></div>
   </header>
 
-  <!-- Tela de Login quando não há sessão ativa -->
   <section id="loginView" class="login-wrapper active" aria-label="Entrar no sistema">
     <form id="loginForm" class="login-card">
       <h2>Entrar no Sistema</h2>
@@ -333,12 +375,7 @@
 
       <div class="field-group">
         <label for="operatorSelect">Operador</label>
-        <select id="operatorSelect">
-          <option value="GERENCIA 01" data-role="MANAGER">GERENCIA 01</option>
-          <option value="LUCAS" data-role="WAITER">LUCAS</option>
-          <option value="ANA" data-role="WAITER">ANA</option>
-          <option value="CAIXA 01" data-role="WAITER">CAIXA 01</option>
-        </select>
+        <select id="operatorSelect"></select>
       </div>
 
       <div class="field-group">
@@ -349,28 +386,36 @@
       <div id="loginError" class="login-error" role="alert"></div>
 
       <button class="btn primary" type="submit" style="width:100%;">Entrar</button>
-
-      <div class="login-hint">
-        Teste inicial: senha de garçom <strong>1234</strong> • senha gerencial <strong>9999</strong>
-      </div>
     </form>
   </section>
 
-  <!-- Painel ADM exibido apenas quando autenticado como Gerência -->
   <main id="adminView" class="container">
     <section class="panel-banner" aria-label="Resumo do painel administrativo">
       <div>
         <h2>Controle Geral e Módulos do Sistema</h2>
         <p>Acesse os módulos operacionais, gerencie o cardápio virtual e visualize o QR code único para os clientes.</p>
       </div>
-      <button id="btnOpenAdmQr" class="btn primary" type="button">QR Code do Cardápio</button>
+      <div class="banner-actions">
+        <button id="btnResetTempDb" class="btn" type="button">Zerar Dados de Teste</button>
+        <button id="btnOpenAdmQr" class="btn primary" type="button">QR Code do Cardápio</button>
+      </div>
     </section>
 
-    <h2 class="section-heading">Módulos Disponíveis</h2>
+    <div id="testStatusMsg" class="test-status-msg" role="status"></div>
+
+    <div class="section-header-row">
+      <h2 class="section-heading">Módulos Disponíveis</h2>
+      <span class="section-sub">Sequência operacional · Localhost</span>
+    </div>
+
     <section class="modules-grid" aria-label="Módulos do sistema">
       <article class="module-card">
         <div>
-          <h3 class="module-title">Atendimento (Comandas)</h3>
+          <span class="module-step">01 · SALÃO &amp; COMANDAS</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Atendimento (Comandas)</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Abra e acompanhe comandas, lance pedidos, visualize cancelamentos na conta e acesse o atalho do QR code.
           </p>
@@ -382,7 +427,11 @@
 
       <article class="module-card">
         <div>
-          <h3 class="module-title">Cozinha / Bar (KDS)</h3>
+          <span class="module-step">02 · PRODUÇÃO</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Cozinha / Bar (KDS)</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Acompanhe pedidos por estação, observações de preparo e tempo de atendimento das comandas.
           </p>
@@ -392,9 +441,29 @@
         </div>
       </article>
 
+      <article class="module-card" data-module="pos">
+        <div>
+          <span class="module-step">03 · BALCÃO &amp; ENTREGA</span>
+          <div class="module-header-row">
+            <h3 class="module-title">PDV Balcão &amp; Delivery</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
+          <p class="module-desc">
+            Venda rápida de balcão/retirada e pedidos de entrega com dados do cliente, taxa de entrega e envio ao KDS/caixa.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/pos/index.html">Abrir PDV / Delivery</a>
+        </div>
+      </article>
+
       <article class="module-card featured">
         <div>
-          <h3 class="module-title">Cardápio &amp; QR Code</h3>
+          <span class="module-step">04 · CATÁLOGO &amp; DIGITAL</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Cardápio &amp; QR Code</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Gerencie itens, categorias, preços e disponibilidade no painel de controle, ou abra o cardápio virtual acessado pelo QR code único.
           </p>
@@ -407,7 +476,11 @@
 
       <article class="module-card">
         <div>
-          <h3 class="module-title">Estoque</h3>
+          <span class="module-step">05 · INSUMOS &amp; MOVIMENTAÇÕES</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Estoque</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Controle insumos, contagens, movimentações e reposição para operação da cozinha e bar.
           </p>
@@ -419,7 +492,11 @@
 
       <article class="module-card">
         <div>
-          <h3 class="module-title">Fichas Técnicas</h3>
+          <span class="module-step">06 · CUSTOS &amp; RENDIMENTO</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Fichas Técnicas</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Padronize receitas, porcionamentos, ingredientes e custos base de preparo.
           </p>
@@ -429,9 +506,13 @@
         </div>
       </article>
 
-      <article class="module-card">
+      <article class="module-card" data-module="finance">
         <div>
-          <h3 class="module-title">Financeiro &amp; Histórico</h3>
+          <span class="module-step">07 · CAIXA &amp; MOVIMENTOS</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Financeiro &amp; Histórico</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
           <p class="module-desc">
             Consulte vendas, fechamentos e histórico de cancelamentos/exclusões por período.
           </p>
@@ -440,10 +521,41 @@
           <a class="btn" href="/Sistema_Restaurante/modules/finance/index.html">Abrir Financeiro</a>
         </div>
       </article>
+
+      <article class="module-card" data-module="users">
+        <div>
+          <span class="module-step">08 · CONTROLE DE ACESSO</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Usuários, Permissões &amp; Auditoria</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
+          <p class="module-desc">
+            Perfis de acesso (Gerência, Caixa, Garçom, Cozinha), travas operacionais e log de auditoria de eventos.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/users/index.html">Abrir Permissões</a>
+        </div>
+      </article>
+
+      <article class="module-card" data-module="reports">
+        <div>
+          <span class="module-step">09 · GERENCIAL &amp; CUPONS</span>
+          <div class="module-header-row">
+            <h3 class="module-title">Relatórios &amp; Impressão Térmica</h3>
+            <span class="module-badge">MÓDULO</span>
+          </div>
+          <p class="module-desc">
+            Resumo de vendas por pagamento, CMV, itens mais vendidos, perdas do turno e prévia/fila de impressão térmica.
+          </p>
+        </div>
+        <div class="module-actions">
+          <a class="btn" href="/Sistema_Restaurante/modules/reports/index.html">Abrir Relatórios</a>
+        </div>
+      </article>
     </section>
   </main>
 
-  <!-- Modal QR Code Único do Cardápio Virtual -->
   <div id="admQrModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admQrTitle">
     <div class="modal-panel">
       <div class="modal-header">
@@ -470,35 +582,171 @@
     </div>
   </div>
 
-  <script>
-    const SESSION_KEY = "restaurant_session";
+  <script type="module">
+    import {
+      getSession,
+      setSession,
+      clearSession,
+      readTempDb,
+      getTableRows,
+      resetTempDbToZero
+    } from "./shared/api-client.js";
+    import {
+      applyStandardTopbar,
+      resolveOperatorPermissions
+    } from "./shared/topbar-permissions.js";
+
     const DIGITAL_MENU_URL = `${window.location.origin}/Sistema_Restaurante/modules/menu/digital_menu.html`;
 
-    const PASSWORDS = {
-      MANAGER: "9999",
-      WAITER: "1234"
-    };
+    function getRegisteredOperators() {
+      const candidates = [];
 
-    function readSession() {
-      try {
-        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-      } catch (_) {
+      const dbRows = getTableRows("SYSTEM_USERS");
+      if (Array.isArray(dbRows)) {
+        candidates.push(...dbRows);
+      }
+
+      const rawStorage =
+        window.localStorage.getItem("SYSTEM_USERS") ||
+        window.localStorage.getItem("system_users") ||
+        window.localStorage.getItem("OPERATORS") ||
+        window.localStorage.getItem("operators");
+
+      if (rawStorage) {
+        try {
+          const parsed = JSON.parse(rawStorage);
+          if (Array.isArray(parsed)) {
+            candidates.push(...parsed);
+          } else if (parsed && Array.isArray(parsed.rows)) {
+            candidates.push(...parsed.rows);
+          } else if (parsed && Array.isArray(parsed.users)) {
+            candidates.push(...parsed.users);
+          }
+        } catch (_err) {
+          // Ignora conteúdo JSON inválido no armazenamento local
+        }
+      }
+
+      const normalized = [];
+      const seenNames = new Set();
+
+      for (const item of candidates) {
+        if (!item || typeof item !== "object") continue;
+
+        const activeFlag =
+          item.active !== undefined
+            ? Boolean(item.active)
+            : item.ativo !== undefined
+              ? Boolean(item.ativo)
+              : String(item.status || "ATIVO").toUpperCase() !== "INATIVO";
+
+        if (!activeFlag) continue;
+
+        const name = String(
+          item.operator || item.name || item.nome || item.username || item.user || ""
+        ).trim();
+        if (!name) continue;
+
+        const upperName = name.toUpperCase();
+        if (seenNames.has(upperName)) continue;
+        seenNames.add(upperName);
+
+        const role = String(
+          item.role || item.perfil || item.profile || "WAITER"
+        ).trim().toUpperCase();
+
+        const password = String(
+          item.password ?? item.senha ?? item.pin ?? ""
+        );
+
+        normalized.push({ operator: name, role, password });
+      }
+
+      return normalized;
+    }
+
+    function populateOperatorsSelect() {
+      const select = document.getElementById("operatorSelect");
+      const submitBtn = document.querySelector('#loginForm button[type="submit"]');
+      const errorEl = document.getElementById("loginError");
+      const operators = getRegisteredOperators();
+
+      select.innerHTML = "";
+
+      if (operators.length === 0) {
+        const emptyOpt = document.createElement("option");
+        emptyOpt.value = "";
+        emptyOpt.textContent = "Nenhum operador cadastrado";
+        select.appendChild(emptyOpt);
+        select.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+        if (errorEl) {
+          errorEl.textContent = "Cadastre operadores no módulo de Usuários para liberar o acesso.";
+        }
         return null;
+      }
+
+      select.disabled = false;
+      if (submitBtn) submitBtn.disabled = false;
+
+      for (const op of operators) {
+        const opt = document.createElement("option");
+        opt.value = op.operator;
+        opt.dataset.role = op.role;
+        opt.dataset.password = op.password;
+        opt.textContent = op.operator;
+        select.appendChild(opt);
+      }
+
+      return operators;
+    }
+
+    function renderZeroedSummary() {
+      const db = readTempDb();
+      const totalRecords = Object.values(db.tables || {}).reduce(
+        (acc, tbl) => acc + (Array.isArray(tbl?.rows) ? tbl.rows.length : 0),
+        0
+      );
+      const statusEl = document.getElementById("testStatusMsg");
+      if (statusEl) {
+        statusEl.textContent =
+          totalRecords === 0
+            ? "Ambiente de teste zerado (0 registros nas tabelas temporárias)."
+            : `Ambiente de teste ativo com ${totalRecords} registro(s) na sessão do navegador.`;
       }
     }
 
     function applySessionView() {
-      const session = readSession();
+      const params = new URLSearchParams(window.location.search);
+      const hasLogoutFlag = params.get("logout") === "1" || params.get("login") === "1";
+      if (hasLogoutFlag) {
+        clearSession();
+        window.history.replaceState({}, "", "/Sistema_Restaurante/index.html");
+      }
+
+      populateOperatorsSelect();
+
+      const session = getSession();
       const loginView = document.getElementById("loginView");
       const adminView = document.getElementById("adminView");
       const topbarActions = document.getElementById("adminTopbarActions");
+      const perms = session ? resolveOperatorPermissions(session) : null;
 
-      if (session && session.role === "MANAGER") {
+      if (session && perms?.canAccessAdminPanel) {
         loginView.classList.remove("active");
         adminView.classList.add("active");
         topbarActions.style.display = "flex";
-        document.getElementById("admOperatorName").textContent = session.operator || "GERENCIA 01";
-        document.getElementById("admRoleLabel").textContent = "(Gerência)";
+        applyStandardTopbar({
+          rightContainer: topbarActions,
+          session,
+          includeAdminButton: false,
+          logoutLabel: "Trocar Operador / Sair",
+          onLogout: () => {
+            clearSession();
+            applySessionView();
+          }
+        });
+        renderZeroedSummary();
         return;
       }
 
@@ -509,32 +757,56 @@
 
       adminView.classList.remove("active");
       topbarActions.style.display = "none";
+      topbarActions.innerHTML = "";
       loginView.classList.add("active");
       document.getElementById("passwordInput").value = "";
-      document.getElementById("loginError").textContent = "";
+      if (populateOperatorsSelect()) {
+        document.getElementById("loginError").textContent = "";
+      }
     }
 
     document.getElementById("loginForm").addEventListener("submit", (event) => {
       event.preventDefault();
       const select = document.getElementById("operatorSelect");
-      const operator = select.value;
-      const role = select.selectedOptions[0].dataset.role;
-      const password = document.getElementById("passwordInput").value.trim();
       const errorEl = document.getElementById("loginError");
+      const password = document.getElementById("passwordInput").value.trim();
 
-      if (password !== PASSWORDS[role]) {
+      const operators = getRegisteredOperators();
+      const selectedOption = select.selectedOptions[0];
+      const operatorName = selectedOption?.value || "";
+      const matchedOperator = operators.find(
+        (op) => op.operator.toUpperCase() === operatorName.toUpperCase()
+      );
+
+      if (!matchedOperator) {
+        errorEl.textContent = "Operador não encontrado no cadastro do sistema.";
+        return;
+      }
+
+      if (password !== matchedOperator.password) {
         errorEl.textContent = "Senha inválida para o operador selecionado.";
         return;
       }
 
-      const newSession = { operator, role };
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(newSession));
+      setSession({
+        operator: matchedOperator.operator,
+        role: matchedOperator.role
+      });
 
-      if (role === "MANAGER") {
+      if (matchedOperator.role === "MANAGER" || matchedOperator.role === "ADMIN") {
         applySessionView();
+      } else if (matchedOperator.role === "CASHIER") {
+        window.location.href = "/Sistema_Restaurante/modules/finance/index.html";
+      } else if (matchedOperator.role === "KITCHEN") {
+        window.location.href = "/Sistema_Restaurante/modules/kitchen-kds/index.html";
       } else {
         window.location.href = "/Sistema_Restaurante/modules/service/index.html";
       }
+    });
+
+    document.getElementById("btnResetTempDb").addEventListener("click", () => {
+      resetTempDbToZero();
+      renderZeroedSummary();
     });
 
     document.getElementById("admQrUrlText").textContent = DIGITAL_MENU_URL;
@@ -553,13 +825,6 @@
       if (navigator.clipboard) {
         navigator.clipboard.writeText(DIGITAL_MENU_URL).catch(() => {});
       }
-    });
-
-    document.getElementById("btnSwitchOperator").addEventListener("click", () => {
-      try {
-        sessionStorage.removeItem(SESSION_KEY);
-      } catch (_) {}
-      applySessionView();
     });
 
     applySessionView();

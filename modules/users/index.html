@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>08 · Usuários, Permissões &amp; Auditoria — Sistema de Restaurante</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+      --ok: #8be2b9;
+      --warn: #ffd479;
+      --danger: #ff7b77;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #ff9d5c;
+    }
+
+    .operator-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .operator-pill strong { color: #ff9d5c; }
+    .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
+
+    .btn {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-3); }
+    .btn.small { padding: 5px 9px; font-size: 0.78rem; }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .btn.danger {
+      border-color: rgba(255, 123, 119, 0.45);
+      color: var(--danger);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 370px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: #ff9d5c;
+    }
+
+    .field-group { margin-bottom: 10px; }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .checkbox-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .checkbox-line input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+    }
+
+    .form-msg {
+      min-height: 18px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--ok);
+    }
+
+    .form-msg.error { color: var(--danger); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .badge-on {
+      color: var(--ok);
+      background: rgba(139, 226, 185, 0.12);
+      border: 1px solid rgba(139, 226, 185, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .badge-off {
+      color: var(--warn);
+      background: rgba(255, 212, 121, 0.12);
+      border: 1px solid rgba(255, 212, 121, 0.35);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">08 · Usuários, Permissões &amp; Auditoria</h1>
+    </div>
+    <div class="topbar-right" id="moduleTopbarRight"></div>
+  </header>
+
+  <main class="container">
+    <div class="main-grid">
+      <aside>
+        <section class="card">
+          <h2>Operador e Permissões</h2>
+          <form id="userForm">
+            <div class="field-group">
+              <label for="userOperatorName">Nome do Operador</label>
+              <input id="userOperatorName" type="text" placeholder="Ex.: CAIXA 02 ou JOAO" required />
+            </div>
+            <div class="field-group">
+              <label for="userRole">Perfil de Acesso</label>
+              <select id="userRole">
+                <option value="MANAGER">MANAGER (Gerência)</option>
+                <option value="WAITER">WAITER (Atendimento)</option>
+                <option value="CASHIER">CASHIER (Caixa)</option>
+                <option value="KITCHEN">KITCHEN (Cozinha / Bar)</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="userPin">PIN / Senha Curta</label>
+              <input id="userPin" type="text" placeholder="Ex.: 1234 ou 9999" required />
+            </div>
+
+            <div class="field-group" style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:10px;">
+              <div style="font-size:0.78rem; color:var(--muted); margin-bottom:6px; font-weight:700;">Permissões Operacionais</div>
+              <label class="checkbox-line"><input id="permAdminPanel" type="checkbox" /> Acessar Painel ADM</label>
+              <label class="checkbox-line"><input id="permManageMenu" type="checkbox" /> Gerenciar Cardápio</label>
+              <label class="checkbox-line"><input id="permSettleFinance" type="checkbox" /> Liquidar Financeiro</label>
+              <label class="checkbox-line"><input id="permResetDb" type="checkbox" /> Zerar Dados de Teste</label>
+              <label class="checkbox-line" style="margin-bottom:0;"><input id="userActive" type="checkbox" checked /> Operador Ativo</label>
+            </div>
+
+            <button class="btn primary" type="submit" style="width:100%;" id="btnSaveUser">Salvar Operador</button>
+            <div id="userFormMsg" class="form-msg" role="status"></div>
+          </form>
+        </section>
+      </aside>
+
+      <div>
+        <section class="card">
+          <h2>Operadores Cadastrados (<span id="usersCount">0</span>)</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Operador</th>
+                  <th>Perfil</th>
+                  <th>Painel ADM</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h2 style="margin:0;">Log de Auditoria de Eventos</h2>
+            <select id="auditModuleFilter" style="max-width:200px; margin:0;">
+              <option value="">Todos os módulos</option>
+              <option value="SERVICE">SERVICE</option>
+              <option value="KDS">KDS</option>
+              <option value="POS">POS</option>
+              <option value="MENU">MENU</option>
+              <option value="INVENTORY">INVENTORY</option>
+              <option value="RECIPES">RECIPES</option>
+              <option value="FINANCE">FINANCE</option>
+              <option value="USERS">USERS</option>
+            </select>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data/Hora</th>
+                  <th>Módulo</th>
+                  <th>Operador</th>
+                  <th>Ação</th>
+                  <th>Detalhes</th>
+                </tr>
+              </thead>
+              <tbody id="auditTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="./users.js"></script>
+</body>
+</html>

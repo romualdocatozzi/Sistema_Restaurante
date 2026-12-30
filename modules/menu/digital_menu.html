@@ -310,8 +310,10 @@
     Pedidos e lançamentos são realizados pela equipe de atendimento.
   </footer>
 
-  <script>
-    const MENU_CATALOG = [
+  <script type="module">
+    import { getTableRows, subscribeTempDb } from "../../shared/api-client.js";
+
+    const DEFAULT_MENU_CATALOG = [
       {
         id: "ITEM-01",
         category: "BURGERS & PARRILLA",
@@ -387,6 +389,30 @@
     let selectedCategory = "TODOS";
     let searchQuery = "";
 
+    function getLiveCatalog() {
+      const stored = getTableRows("MENU_ITEMS");
+      if (!Array.isArray(stored) || stored.length === 0) {
+        return DEFAULT_MENU_CATALOG;
+      }
+      return stored.map((row, idx) => {
+        const isAvail = row.available !== false && row.active !== false;
+        return {
+          id: row.id || `MENU-${idx + 1}`,
+          category: row.category || "GERAL",
+          name: row.name || "ITEM",
+          subtitle: row.station ? `ESTAÇÃO • ${row.station}` : "",
+          description: row.description || "",
+          destination: row.station || "KITCHEN",
+          price1Label: "",
+          price1: Number(row.price ?? row.price1 ?? 0),
+          price2Label: row.price2Label || "",
+          price2: row.price2 ?? null,
+          photoUrl: row.photoUrl || row.imageUrl || "",
+          available: isAvail
+        };
+      });
+    }
+
     function formatAmount(value) {
       return Number(value || 0).toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
@@ -399,7 +425,7 @@
     }
 
     function getActiveItems() {
-      return MENU_CATALOG.filter((item) => Boolean(item.available));
+      return getLiveCatalog().filter((item) => Boolean(item.available));
     }
 
     function getCategories() {
@@ -438,10 +464,10 @@
       if (!q) return true;
 
       return (
-        item.name.toLowerCase().includes(q) ||
-        (item.subtitle || "").toLowerCase().includes(q) ||
-        (item.description || "").toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        String(item.name || "").toLowerCase().includes(q) ||
+        String(item.subtitle || "").toLowerCase().includes(q) ||
+        String(item.description || "").toLowerCase().includes(q) ||
+        String(item.category || "").toLowerCase().includes(q)
       );
     }
 
@@ -505,7 +531,7 @@
 
     function renderMenu() {
       const container = document.getElementById("menuSections");
-      const filtered = MENU_CATALOG.filter(matchesFilter);
+      const filtered = getLiveCatalog().filter(matchesFilter);
 
       if (!filtered.length) {
         container.innerHTML = `
@@ -534,6 +560,11 @@
 
     document.getElementById("searchInput").addEventListener("input", (event) => {
       searchQuery = event.target.value || "";
+      renderMenu();
+    });
+
+    subscribeTempDb(() => {
+      renderCategories();
       renderMenu();
     });
 

@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "system": "Sistema_Restaurante",
+    "systemName": "Restaurant Management System",
+    "origin": "http://localhost/Sistema_Restaurante/",
+    "environment": "LOCALHOST_TEMP_DB",
+    "mode": "ZEROED_TEMP_BROWSER",
+    "initializedAt": "2026-12-28T22:23:00-03:00",
+    "updatedAt": "2026-12-29T03:32:00-03:00",
+    "zeroedByDefault": true
+  },
+  "tables": {
+    "MENU_ITEMS": {
+      "columns": [
+        "id",
+        "code",
+        "name",
+        "category",
+        "station",
+        "price",
+        "active",
+        "available",
+        "description"
+      ],
+      "rows": []
+    },
+    "TABS": {
+      "columns": [
+        "id",
+        "code",
+        "location",
+        "customer",
+        "status",
+        "operator",
+        "openedAt",
+        "openedAtLabel"
+      ],
+      "rows": []
+    },
+    "ORDERS": {
+      "columns": [
+        "id",
+        "tabId",
+        "tabCode",
+        "location",
+        "itemId",
+        "itemName",
+        "station",
+        "qty",
+        "price",
+        "notes",
+        "status",
+        "operator",
+        "createdAt"
+      ],
+      "rows": []
+    },
+    "KITCHEN_ORDERS": {
+      "columns": [
+        "id",
+        "orderId",
+        "source",
+        "tabCode",
+        "location",
+        "itemName",
+        "station",
+        "qty",
+        "notes",
+        "status",
+        "createdAt",
+        "createdAtLabel",
+        "updatedAt"
+      ],
+      "rows": []
+    },
+    "CANCELLATIONS": {
+      "columns": [
+        "id",
+        "orderId",
+        "tabCode",
+        "location",
+        "itemName",
+        "qty",
+        "amount",
+        "reason",
+        "operator",
+        "createdAt"
+      ],
+      "rows": []
+    },
+    "FINANCIAL_ENTRIES": {
+      "columns": [
+        "id",
+        "origin",
+        "channel",
+        "referenceCode",
+        "location",
+        "customer",
+        "phone",
+        "address",
+        "deliveryFee",
+        "paymentMethod",
+        "amount",
+        "status",
+        "operator",
+        "createdAt",
+        "settledAt"
+      ],
+      "rows": []
+    },
+    "INVENTORY_ITEMS": {
+      "columns": [
+        "id",
+        "name",
+        "area",
+        "unit",
+        "quantity",
+        "minQuantity",
+        "unitCost",
+        "updatedAt"
+      ],
+      "rows": []
+    },
+    "INVENTORY_MOVEMENTS": {
+      "columns": [
+        "id",
+        "supplyId",
+        "itemName",
+        "unit",
+        "type",
+        "quantity",
+        "resultingQuantity",
+        "reason",
+        "operator",
+        "createdAt"
+      ],
+      "rows": []
+    },
+    "TECHNICAL_RECIPES": {
+      "columns": [
+        "id",
+        "name",
+        "station",
+        "yieldQty",
+        "targetCmv",
+        "salePrice",
+        "ingredients",
+        "prepNotes",
+        "updatedAt"
+      ],
+      "rows": []
+    },
+    "SYSTEM_USERS": {
+      "columns": [
+        "id",
+        "operator",
+        "role",
+        "pin",
+        "canAccessAdminPanel",
+        "canManageMenu",
+        "canSettleFinance",
+        "canResetTestDb",
+        "canManageUsers",
+        "active"
+      ],
+      "rows": []
+    },
+    "AUDIT_LOGS": {
+      "columns": [
+        "id",
+        "timestamp",
+        "createdAt",
+        "operator",
+        "module",
+        "action",
+        "details"
+      ],
+      "rows": []
+    }
+  },
+  "DB_FICHAS": [],
+  "DB_INVENTORY": [],
+  "DB_INVENTORY_MOVEMENTS": [],
+  "DB_KITCHEN_ORDERS": [],
+  "DB_ORDERS": [],
+  "DB_CASH_SESSIONS": [],
+  "DB_POS_ORDERS": [],
+  "DB_FINANCE_LEDGER": [],
+  "DB_USERS": [],
+  "DB_AUDIT_LOG": [],
+  "DB_PRINT_QUEUE": []
+}
