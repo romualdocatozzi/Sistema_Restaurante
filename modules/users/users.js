@@ -9,6 +9,7 @@ import {
 } from "../../shared/api-client.js";
 import { formatDateTimeBR } from "../../shared/formatters.js";
 import {
+  MODULE_DEFINITIONS,
   SYSTEM_PERMISSIONS,
   applyStandardTopbar,
   resolveOperatorPermissions
@@ -24,6 +25,7 @@ const DEFAULT_OPERATORS = [
     canManageMenu: true,
     canSettleFinance: true,
     canResetTestDb: true,
+    allowedModules: MODULE_DEFINITIONS.map((m) => m.id),
     active: true
   },
   {
@@ -35,6 +37,7 @@ const DEFAULT_OPERATORS = [
     canManageMenu: false,
     canSettleFinance: false,
     canResetTestDb: false,
+    allowedModules: ["service", "kitchen-kds", "pos"],
     active: true
   },
   {
@@ -46,6 +49,7 @@ const DEFAULT_OPERATORS = [
     canManageMenu: false,
     canSettleFinance: false,
     canResetTestDb: false,
+    allowedModules: ["service", "kitchen-kds", "pos"],
     active: true
   },
   {
@@ -57,6 +61,7 @@ const DEFAULT_OPERATORS = [
     canManageMenu: false,
     canSettleFinance: true,
     canResetTestDb: false,
+    allowedModules: ["finance", "pos", "service", "reports"],
     active: true
   }
 ];
@@ -90,12 +95,50 @@ function getUsers() {
   return DEFAULT_OPERATORS;
 }
 
+function setAllowedModulesChecks(moduleIds) {
+  const allowedSet = new Set(Array.isArray(moduleIds) ? moduleIds : []);
+  document.querySelectorAll('input[type="checkbox"][data-mod-perm]').forEach((cb) => {
+    cb.checked = allowedSet.has(cb.getAttribute("data-mod-perm"));
+  });
+}
+
+function getAllowedModulesFromForm() {
+  const list = [];
+  document.querySelectorAll('input[type="checkbox"][data-mod-perm]').forEach((cb) => {
+    if (cb.checked) {
+      list.push(cb.getAttribute("data-mod-perm"));
+    }
+  });
+  return list;
+}
+
 function applyRolePresetToForm(role) {
   const preset = SYSTEM_PERMISSIONS[role] || SYSTEM_PERMISSIONS.WAITER;
   document.getElementById("permAdminPanel").checked = Boolean(preset.canAccessAdminPanel);
   document.getElementById("permManageMenu").checked = Boolean(preset.canManageMenu);
   document.getElementById("permSettleFinance").checked = Boolean(preset.canSettleFinance);
   document.getElementById("permResetDb").checked = Boolean(preset.canResetTestDb);
+  setAllowedModulesChecks(preset.allowedModules || []);
+}
+
+function syncModulesFromOperationalFlags() {
+  const role = document.getElementById("userRole").value;
+  const preset = SYSTEM_PERMISSIONS[role] || SYSTEM_PERMISSIONS.WAITER;
+  const canAdmin = document.getElementById("permAdminPanel").checked;
+  const canMenu = document.getElementById("permManageMenu").checked;
+  const canFinance = document.getElementById("permSettleFinance").checked;
+
+  const mods = new Set(preset.allowedModules || []);
+  if (canAdmin) {
+    MODULE_DEFINITIONS.forEach((m) => mods.add(m.id));
+  }
+  if (canMenu) mods.add("menu");
+  if (canFinance) {
+    mods.add("finance");
+    mods.add("pos");
+    mods.add("reports");
+  }
+  setAllowedModulesChecks(Array.from(mods));
 }
 
 function setMsg(text, isError = false) {
@@ -127,13 +170,16 @@ function renderUsersTable(perms) {
 
   tbody.innerHTML = users
     .map((u) => {
-      const canAdmin = Boolean(u.canAccessAdminPanel);
+      const resolved = resolveOperatorPermissions({ operator: u.operator, role: u.role }, u);
+      const canAdmin = Boolean(resolved.canAccessAdminPanel);
       const isActive = u.active !== false;
       const roleLabel = SYSTEM_PERMISSIONS[u.role]?.label || u.role;
+      const modCount = resolved.allowedModules.length;
       return `
         <tr>
           <td><strong>${escapeHtml(u.operator)}</strong></td>
           <td>${escapeHtml(roleLabel)}</td>
+          <td>${modCount === 1 ? `1 módulo (${escapeHtml(resolved.allowedModules[0])})` : `${modCount} módulos`}</td>
           <td>${canAdmin ? `<span class="badge-on">Permitido</span>` : `<span class="muted">Restrito</span>`}</td>
           <td>${isActive ? `<span class="badge-on">Ativo</span>` : `<span class="badge-off">Inativo</span>`}</td>
           <td>
@@ -197,6 +243,10 @@ function init() {
     applyRolePresetToForm(event.target.value);
   });
 
+  ["permAdminPanel", "permManageMenu", "permSettleFinance"].forEach((id) => {
+    document.getElementById(id)?.addEventListener("change", syncModulesFromOperationalFlags);
+  });
+
   document.getElementById("userForm").addEventListener("submit", (event) => {
     event.preventDefault();
     if (!perms.canManageUsers) {
@@ -211,6 +261,7 @@ function init() {
     const canManageMenu = document.getElementById("permManageMenu").checked;
     const canSettleFinance = document.getElementById("permSettleFinance").checked;
     const canResetTestDb = document.getElementById("permResetDb").checked;
+    const allowedModules = getAllowedModulesFromForm();
     const active = document.getElementById("userActive").checked;
 
     if (!operator || !pin) {
@@ -229,6 +280,7 @@ function init() {
       canManageMenu,
       canSettleFinance,
       canResetTestDb,
+      allowedModules,
       active
     };
 
@@ -238,7 +290,7 @@ function init() {
       module: "USERS",
       action: existing ? "UPDATE_OPERATOR" : "CREATE_OPERATOR",
       operator: session.operator,
-      details: `${operator} (${role}) · Painel ADM: ${canAccessAdminPanel ? "SIM" : "NAO"}`,
+      details: `${operator} (${role}) · Módulos: ${allowedModules.length}`,
       createdAt: new Date().toISOString()
     });
 
@@ -260,6 +312,7 @@ function init() {
     if (!target) return;
 
     if (action === "edit") {
+      const resolved = resolveOperatorPermissions({ operator: target.operator, role: target.role }, target);
       document.getElementById("userOperatorName").value = target.operator || "";
       document.getElementById("userRole").value = target.role || "WAITER";
       document.getElementById("userPin").value = target.pin || "";
@@ -267,6 +320,7 @@ function init() {
       document.getElementById("permManageMenu").checked = Boolean(target.canManageMenu);
       document.getElementById("permSettleFinance").checked = Boolean(target.canSettleFinance);
       document.getElementById("permResetDb").checked = Boolean(target.canResetTestDb);
+      setAllowedModulesChecks(resolved.allowedModules);
       document.getElementById("userActive").checked = target.active !== false;
       setMsg(`Carregado ${target.operator} para edição.`);
       return;

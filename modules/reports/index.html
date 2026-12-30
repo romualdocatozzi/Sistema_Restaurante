@@ -142,6 +142,32 @@
       color: #ff9d5c;
     }
 
+    .thermal-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .thermal-toolbar label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .thermal-toolbar select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -166,6 +192,8 @@
       white-space: pre-wrap;
       color: #eef2f6;
       margin-bottom: 12px;
+      max-width: 100%;
+      overflow-x: auto;
     }
 
     @media print {
@@ -240,7 +268,16 @@
       </div>
 
       <section class="card">
-        <h2>Prévia de Cupom Térmico (80mm / 58mm)</h2>
+        <div class="thermal-toolbar no-print">
+          <h2 style="margin:0;">Prévia de Cupom Térmico</h2>
+          <label for="thermalPaperWidth">
+            Bobina:
+            <select id="thermalPaperWidth">
+              <option value="80mm" selected>80mm</option>
+              <option value="58mm">58mm</option>
+            </select>
+          </label>
+        </div>
         <div id="thermalSlipPreview" class="thermal-preview"></div>
         <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
           <button type="button" class="btn primary" id="btnPrintThermal">Imprimir Cupom / Relatório</button>

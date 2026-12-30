@@ -16,7 +16,9 @@ import {
 const DEFAULT_TARGET_CMV = 30.0;
 
 const draftState = {
-  ingredients: []
+  ingredients: [],
+  searchQuery: "",
+  stationFilter: "ALL"
 };
 
 function ensureSession() {
@@ -43,9 +45,11 @@ function parseDecimalBR(raw) {
 function syncTopbar(session) {
   const rightContainer = document.getElementById("moduleTopbarRight");
   if (!rightContainer) return;
+  const perms = resolveOperatorPermissions(session);
   applyStandardTopbar({
     rightContainer,
     session,
+    includeAdminButton: Array.isArray(perms.allowedModules) && perms.allowedModules.length >= 2,
     onLogout: () => {
       clearSession();
       window.location.href = "/Sistema_Restaurante/index.html?login=1";
@@ -68,6 +72,13 @@ function computeRecipeMetrics(ingredients, yieldQty, salePrice) {
   return { totalCost, costPerPortion, cmvPct };
 }
 
+function getCmvBadgeClass(cmvPct, targetCmv) {
+  const target = Number.isFinite(targetCmv) && targetCmv > 0 ? targetCmv : DEFAULT_TARGET_CMV;
+  if (cmvPct <= target) return "cmv-ok";
+  if (cmvPct <= target + 5) return "cmv-warn";
+  return "cmv-high";
+}
+
 function renderDraftIngredients() {
   const listEl = document.getElementById("draftIngredientsList");
   if (!listEl) return;
@@ -83,7 +94,7 @@ function renderDraftIngredients() {
             <div>
               <strong>${escapeHtml(ing.name)}</strong>
               <div class="muted" style="font-size:0.75rem;">
-                ${formatNumberBR(ing.qty)} ${escapeHtml(ing.unit)} × ${formatMoneyBR(ing.unitCost)} = ${formatMoneyBR(lineCost)}
+                ${formatNumberBR(ing.qty)} ${escapeHtml(ing.unit)} x ${formatMoneyBR(ing.unitCost)} = ${formatMoneyBR(lineCost)}
               </div>
             </div>
             <button type="button" class="btn small danger" data-remove-ing="${idx}">Remover</button>
@@ -94,6 +105,7 @@ function renderDraftIngredients() {
   }
 
   const yieldQty = parseDecimalBR(document.getElementById("recipeYieldQty")?.value);
+  const targetCmv = parseDecimalBR(document.getElementById("recipeTargetCmv")?.value);
   const salePrice = parseDecimalBR(document.getElementById("recipeSalePrice")?.value);
   const { totalCost, costPerPortion, cmvPct } = computeRecipeMetrics(
     draftState.ingredients,
@@ -107,19 +119,45 @@ function renderDraftIngredients() {
 
   if (elTotal) elTotal.textContent = formatMoneyBR(totalCost);
   if (elPortion) elPortion.textContent = formatMoneyBR(costPerPortion);
-  if (elCmv) elCmv.textContent = `${formatNumberBR(cmvPct)}%`;
+  if (elCmv) {
+    elCmv.textContent = `${formatNumberBR(cmvPct)}%`;
+    const badgeClass = getCmvBadgeClass(cmvPct, targetCmv);
+    elCmv.className = `sum-val ${badgeClass === "cmv-high" ? "danger" : badgeClass === "cmv-ok" ? "" : "warn"}`.trim();
+  }
+}
+
+function getFilteredRecipes(rows) {
+  const query = String(draftState.searchQuery || "").trim().toLowerCase();
+  const station = draftState.stationFilter || "ALL";
+
+  return rows.filter((rec) => {
+    const recStation = String(rec.station || "COZINHA").toUpperCase();
+    if (station !== "ALL" && recStation !== station) return false;
+    if (!query) return true;
+
+    const ingText = (rec.ingredients || [])
+      .map((i) => `${i.name || ""} ${i.unit || ""}`)
+      .join(" ")
+      .toLowerCase();
+    const hay = `${rec.name || ""} ${rec.prepNotes || ""} ${ingText}`.toLowerCase();
+    return hay.includes(query);
+  });
 }
 
 function renderRecipesTable() {
   const tbody = document.getElementById("recipesTableBody");
   const countEl = document.getElementById("recipesCount");
-  const rows = getRecipes();
+  const allRows = getRecipes();
+  const rows = getFilteredRecipes(allRows);
 
   if (countEl) countEl.textContent = String(rows.length);
   if (!tbody) return;
 
   if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:#9fb0c0; text-align:center; padding:18px;">Nenhuma ficha técnica cadastrada em TECHNICAL_RECIPES.</td></tr>`;
+    const emptyMsg = allRows.length
+      ? "Nenhuma ficha técnica corresponde ao filtro aplicado."
+      : "Nenhuma ficha técnica cadastrada em TECHNICAL_RECIPES.";
+    tbody.innerHTML = `<tr><td colspan="5" style="color:#9fb0c0; text-align:center; padding:18px;">${escapeHtml(emptyMsg)}</td></tr>`;
     return;
   }
 
@@ -127,10 +165,12 @@ function renderRecipesTable() {
     .map((rec) => {
       const yieldQty = Number(rec.yieldQty || 1);
       const salePrice = Number(rec.salePrice || 0);
+      const targetCmv = Number(rec.targetCmv || DEFAULT_TARGET_CMV);
       const { costPerPortion, cmvPct } = computeRecipeMetrics(rec.ingredients || [], yieldQty, salePrice);
+      const cmvClass = getCmvBadgeClass(cmvPct, targetCmv);
       const ingSummary = (rec.ingredients || [])
         .map((i) => `${formatNumberBR(i.qty)}${i.unit} ${i.name}`)
-        .join(" • ");
+        .join(" · ");
 
       return `
         <tr>
@@ -144,7 +184,7 @@ function renderRecipesTable() {
           <td>${formatMoneyBR(costPerPortion)}</td>
           <td>
             <div>${formatMoneyBR(salePrice)}</div>
-            <div class="muted" style="font-size:0.76rem;">CMV: ${formatNumberBR(cmvPct)}% (Meta: ${formatNumberBR(Number(rec.targetCmv || DEFAULT_TARGET_CMV))}%)</div>
+            <div class="${cmvClass}" style="font-size:0.76rem;">CMV: ${formatNumberBR(cmvPct)}% (Meta: ${formatNumberBR(targetCmv)}%)</div>
           </td>
           <td>
             <div class="actions-cell">
@@ -198,6 +238,16 @@ function init() {
   renderDraftIngredients();
   renderRecipesTable();
 
+  document.getElementById("recipeSearchInput")?.addEventListener("input", (event) => {
+    draftState.searchQuery = event.target.value || "";
+    renderRecipesTable();
+  });
+
+  document.getElementById("recipeStationFilter")?.addEventListener("change", (event) => {
+    draftState.stationFilter = event.target.value || "ALL";
+    renderRecipesTable();
+  });
+
   document.getElementById("btnAddIngredient").addEventListener("click", () => {
     const name = document.getElementById("ingName").value.trim().toUpperCase();
     const unit = document.getElementById("ingUnit").value;
@@ -228,6 +278,7 @@ function init() {
   });
 
   document.getElementById("recipeYieldQty").addEventListener("input", renderDraftIngredients);
+  document.getElementById("recipeTargetCmv").addEventListener("input", renderDraftIngredients);
   document.getElementById("recipeSalePrice").addEventListener("input", renderDraftIngredients);
 
   document.getElementById("recipeForm").addEventListener("submit", (event) => {

@@ -3,43 +3,229 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cozinha / Bar (KDS) — Sistema de Restaurante</title>
+  <title>02 · Cozinha / Bar (KDS) — Sistema de Restaurante</title>
   <link rel="stylesheet" href="../../shared/components.css" />
   <style>
-    :root { --bg: #0f1419; --surface: #182028; --surface-2: #212c37; --text: #eef2f6; --muted: #9fb0c0; --accent: #e07a38; --border: #2e3c4a; }
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #212c37;
+      --surface-3: #283543;
+      --text: #eef2f6;
+      --muted: #9fb0c0;
+      --accent: #e07a38;
+      --accent-hover: #c96626;
+      --border: #2e3c4a;
+      --ok: #8be2b9;
+      --warn: #ffd479;
+      --danger: #ff7b77;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--text); }
-    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
-    .topbar-left, .topbar-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .topbar h1 { margin: 0; font-size: 1.08rem; color: #ff9d5c; }
-    .btn { text-decoration: none; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.84rem; font-weight: 700; cursor: pointer; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.active { border-color: #ff9d5c; background: #2a3746; }
-    .container { max-width: 1240px; margin: 0 auto; padding: 18px; }
-    .filters-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; background: var(--surface); border: 1px solid var(--border); padding: 12px; border-radius: 10px; }
-    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .kds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-    .kds-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid #e07a38; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .kds-card.status-preparing { border-left-color: #f0ad4e; }
-    .kds-card.status-ready { border-left-color: #8be2b9; }
-    .kds-top { display: flex; justify-content: space-between; align-items: center; }
-    .kds-item { font-size: 1.02rem; font-weight: 700; color: #ff9d5c; }
-    .kds-notes { font-size: 0.82rem; color: #ffd479; background: var(--surface-2); padding: 6px 8px; border-radius: 6px; }
-    .kds-meta { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
-    .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
-    .empty-state { padding: 18px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
-    .pill { background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 0.82rem; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: #ff9d5c;
+    }
+
+    .operator-pill, .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .operator-pill strong, .pill strong { color: #ff9d5c; }
+    .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
+
+    .btn {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--surface-3); }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.primary:hover { background: var(--accent-hover); }
+
+    .btn.active {
+      border-color: #ff9d5c;
+      background: var(--surface-3);
+      color: #ff9d5c;
+    }
+
+    .btn.small {
+      padding: 5px 9px;
+      font-size: 0.78rem;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .kds-search {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+      min-width: 190px;
+    }
+
+    .kds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .kds-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kds-card.status-preparing { border-left-color: var(--warn); }
+    .kds-card.status-ready { border-left-color: var(--ok); }
+    .kds-card.status-cancelled { border-left-color: var(--danger); opacity: 0.8; }
+
+    .kds-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kds-item {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #ff9d5c;
+    }
+
+    .kds-notes {
+      font-size: 0.82rem;
+      color: var(--warn);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      border-radius: 6px;
+    }
+
+    .kds-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .kds-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      padding: 20px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      background: var(--surface);
+    }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <h1>02 · Cozinha / Bar (KDS)</h1>
+      <h1 class="page-title">02 · Cozinha / Bar (KDS)</h1>
     </div>
-    <div class="topbar-right">
-      <div class="pill">Operador: <strong id="kdsOperatorName">GERENCIA 01</strong></div>
-      <a id="btnLogoutKds" class="btn" href="/Sistema_Restaurante/index.html?login=1">Trocar Operador / Sair</a>
-    </div>
+    <div class="topbar-right" id="moduleTopbarRight"></div>
   </header>
 
   <main class="container">
@@ -49,10 +235,12 @@
         <button type="button" class="btn" data-station-filter="COZINHA">Cozinha</button>
         <button type="button" class="btn" data-station-filter="BAR">Bar</button>
       </div>
+
       <div class="filter-group">
         <button type="button" class="btn active" data-status-filter="ACTIVE">Em Fila / Preparo</button>
         <button type="button" class="btn" data-status-filter="READY">Prontos</button>
         <button type="button" class="btn" data-status-filter="ALL">Todos</button>
+        <input id="kdsSearchInput" class="kds-search" type="search" placeholder="Filtrar comanda, mesa ou item..." />
       </div>
     </div>
 

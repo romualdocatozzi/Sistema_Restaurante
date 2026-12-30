@@ -1,6 +1,6 @@
-// Modulo PDV Balcao & Delivery conectado ao banco temporario, sessao e barra padronizada
 import {
   getSession,
+  clearSession,
   getTableRows,
   setTableRows,
   appendTableRow,
@@ -27,18 +27,46 @@ const DEFAULT_POS_MENU = [
 
 const state = {
   mode: "COUNTER", // COUNTER | DELIVERY
-  cart: []
+  cart: [],
+  catalogQuery: ""
 };
 
-function renderHeader() {
-  const session = getSession() || { operator: "CAIXA 01", role: "CASHIER" };
-  resolveOperatorPermissions(session);
+function ensureSession() {
+  const session = getSession();
+  if (!session || !session.operator) {
+    window.location.href = "/Sistema_Restaurante/index.html?login=1";
+    return null;
+  }
+  return session;
+}
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderHeader(session) {
+  const activeSession = session || ensureSession();
+  if (!activeSession) return;
+  const perms = resolveOperatorPermissions(activeSession);
+  const rightContainer = document.getElementById("moduleTopbarRight");
+  if (!rightContainer) return;
 
   applyStandardTopbar({
+    rightContainer,
     titleText: "03 · PDV Balcão & Delivery",
+    session: activeSession,
+    includeAdminButton: Array.isArray(perms.allowedModules) && perms.allowedModules.length >= 2,
     adminHref: "/Sistema_Restaurante/index.html",
     loginHref: "/Sistema_Restaurante/index.html?login=1",
-    extraRightElements: []
+    logoutLabel: "Trocar Operador / Sair",
+    onLogout: () => {
+      clearSession();
+      window.location.href = "/Sistema_Restaurante/index.html?login=1";
+    }
   });
 }
 
@@ -61,6 +89,13 @@ function computeSubtotal() {
   return state.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 1), 0);
 }
 
+function setStatusMessage(text, isError = false) {
+  const statusEl = document.getElementById("posStatusBanner");
+  if (!statusEl) return;
+  statusEl.textContent = text;
+  statusEl.className = isError ? "status-banner error" : "status-banner";
+}
+
 function setMode(nextMode) {
   state.mode = nextMode === "DELIVERY" ? "DELIVERY" : "COUNTER";
   const btnCounter = document.getElementById("btnModeCounter");
@@ -78,14 +113,25 @@ function renderCatalog() {
   const grid = document.getElementById("posCatalogGrid");
   if (!grid) return;
 
-  const catalog = getMenuCatalog();
+  const query = normalizeText(state.catalogQuery);
+  const catalog = getMenuCatalog().filter((item) => {
+    if (!query) return true;
+    const hay = `${item.name || ""} ${item.category || ""} ${item.station || ""}`;
+    return normalizeText(hay).includes(query);
+  });
+
+  if (catalog.length === 0) {
+    grid.innerHTML = `<div class="muted" style="font-size:0.85rem;">Nenhum item encontrado no cardápio.</div>`;
+    return;
+  }
+
   grid.innerHTML = catalog
     .map(
       (item) => `
-      <button type="button" class="product-tile" data-add-menu="${item.id}">
+      <button type="button" class="product-tile" data-add-menu="${escapeHtml(item.id)}">
         <div>
-          <div class="product-name">${item.name}</div>
-          <div class="product-meta">${item.category || "GERAL"} · ${item.station || "COZINHA"}</div>
+          <div class="product-name">${escapeHtml(item.name)}</div>
+          <div class="product-meta">${escapeHtml(item.category || "GERAL")} · ${escapeHtml(item.station || "COZINHA")}</div>
         </div>
         <div class="product-price">R$ ${formatNumberPtBr(item.price)}</div>
       </button>
@@ -111,6 +157,7 @@ function renderCatalog() {
           qty: 1
         });
       }
+      setStatusMessage("");
       renderCartAndTotals();
     });
   });
@@ -127,12 +174,12 @@ function renderCartAndTotals() {
           (item, idx) => `
           <div class="cart-row">
             <div>
-              <strong>${item.name}</strong>
-              <div class="muted" style="font-size:0.76rem;">R$ ${formatNumberPtBr(item.price)} un. · ${item.station}</div>
+              <strong>${escapeHtml(item.name)}</strong>
+              <div class="muted" style="font-size:0.76rem;">R$ ${formatNumberPtBr(item.price)} un. · ${escapeHtml(item.station)}</div>
             </div>
             <div class="qty-controls">
               <button type="button" class="btn-mini" data-dec-idx="${idx}">-</button>
-              <strong>${item.qty}</strong>
+              <strong>${escapeHtml(item.qty)}</strong>
               <button type="button" class="btn-mini" data-inc-idx="${idx}">+</button>
               <button type="button" class="btn-mini" data-rem-idx="${idx}">x</button>
             </div>
@@ -207,9 +254,9 @@ function renderRecentPosOrders() {
     .map(
       (e) => `
       <tr>
-        <td><strong>${e.referenceCode || e.id}</strong></td>
-        <td>${e.channel || "BALCAO"}</td>
-        <td>${e.customer || "CONSUMIDOR"}</td>
+        <td><strong>${escapeHtml(e.referenceCode || e.id)}</strong></td>
+        <td>${escapeHtml(e.channel || "BALCAO")}</td>
+        <td>${escapeHtml(e.customer || "CONSUMIDOR")}</td>
         <td>R$ ${formatNumberPtBr(e.amount)}</td>
       </tr>
     `
@@ -217,14 +264,15 @@ function renderRecentPosOrders() {
     .join("");
 }
 
-function submitPosSale() {
-  const statusEl = document.getElementById("posStatusBanner");
+function submitPosSale(session) {
+  const activeSession = session || ensureSession();
+  if (!activeSession) return;
+
   if (state.cart.length === 0) {
-    if (statusEl) statusEl.textContent = "Adicione ao menos 1 item antes de confirmar a venda.";
+    setStatusMessage("Adicione ao menos 1 item antes de confirmar a venda.", true);
     return;
   }
 
-  const session = getSession() || { operator: "CAIXA 01", role: "CASHIER" };
   const customerInput = document.getElementById("posCustomerName")?.value || "";
   const paymentMethod = document.getElementById("posPaymentMethod")?.value || "PIX";
   const notes = normalizeText(document.getElementById("posOrderNotes")?.value || "");
@@ -255,7 +303,7 @@ function submitPosSale() {
       price: item.price,
       notes,
       status: "SENT_TO_KDS",
-      operator: session.operator,
+      operator: activeSession.operator,
       createdAt: nowIso
     });
 
@@ -287,14 +335,14 @@ function submitPosSale() {
     paymentMethod,
     amount: grandTotal,
     status: "SETTLED",
-    operator: session.operator,
+    operator: activeSession.operator,
     createdAt: nowIso
   });
 
   appendTableRow("AUDIT_LOGS", {
     id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
     timestamp: nowIso,
-    operator: session.operator,
+    operator: activeSession.operator,
     module: "POS",
     action: `POS_${channel}_SALE`,
     details: normalizeText(`Venda ${refCode} (${customer}) por R$ ${formatNumberPtBr(grandTotal)}`)
@@ -306,27 +354,33 @@ function submitPosSale() {
   if (document.getElementById("posCustomerPhone")) document.getElementById("posCustomerPhone").value = "";
   if (document.getElementById("posDeliveryAddress")) document.getElementById("posDeliveryAddress").value = "";
 
-  if (statusEl) {
-    statusEl.textContent = `Venda ${refCode} registrada (R$ ${formatNumberPtBr(grandTotal)}) e enviada ao KDS e Financeiro.`;
-  }
+  setStatusMessage(`Venda ${refCode} registrada (R$ ${formatNumberPtBr(grandTotal)}) e enviada ao KDS e Financeiro.`, false);
 
   renderCartAndTotals();
   renderRecentPosOrders();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  renderHeader();
+  const session = ensureSession();
+  if (!session) return;
+
+  renderHeader(session);
   renderCatalog();
   renderCartAndTotals();
   renderRecentPosOrders();
 
   document.getElementById("btnModeCounter")?.addEventListener("click", () => setMode("COUNTER"));
   document.getElementById("btnModeDelivery")?.addEventListener("click", () => setMode("DELIVERY"));
+  document.getElementById("posCatalogSearch")?.addEventListener("input", (event) => {
+    state.catalogQuery = event.target.value || "";
+    renderCatalog();
+  });
   document.getElementById("posDeliveryFee")?.addEventListener("input", renderTotals);
-  document.getElementById("btnSubmitPosOrder")?.addEventListener("click", submitPosSale);
+  document.getElementById("btnSubmitPosOrder")?.addEventListener("click", () => submitPosSale(session));
 
   subscribeTempDb(() => {
-    renderHeader();
+    const activeSession = getSession() || session;
+    renderHeader(activeSession);
     renderCatalog();
     renderRecentPosOrders();
   });

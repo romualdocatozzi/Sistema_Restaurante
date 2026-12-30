@@ -409,7 +409,7 @@
     </div>
 
     <section class="modules-grid" aria-label="Módulos do sistema">
-      <article class="module-card">
+      <article class="module-card" data-module="service">
         <div>
           <span class="module-step">01 · SALÃO &amp; COMANDAS</span>
           <div class="module-header-row">
@@ -425,7 +425,7 @@
         </div>
       </article>
 
-      <article class="module-card">
+      <article class="module-card" data-module="kitchen-kds">
         <div>
           <span class="module-step">02 · PRODUÇÃO</span>
           <div class="module-header-row">
@@ -457,7 +457,7 @@
         </div>
       </article>
 
-      <article class="module-card featured">
+      <article class="module-card featured" data-module="menu">
         <div>
           <span class="module-step">04 · CATÁLOGO &amp; DIGITAL</span>
           <div class="module-header-row">
@@ -474,7 +474,7 @@
         </div>
       </article>
 
-      <article class="module-card">
+      <article class="module-card" data-module="inventory">
         <div>
           <span class="module-step">05 · INSUMOS &amp; MOVIMENTAÇÕES</span>
           <div class="module-header-row">
@@ -490,7 +490,7 @@
         </div>
       </article>
 
-      <article class="module-card">
+      <article class="module-card" data-module="recipes">
         <div>
           <span class="module-step">06 · CUSTOS &amp; RENDIMENTO</span>
           <div class="module-header-row">
@@ -593,7 +593,8 @@
     } from "./shared/api-client.js";
     import {
       applyStandardTopbar,
-      resolveOperatorPermissions
+      resolveOperatorPermissions,
+      getModuleUrlById
     } from "./shared/topbar-permissions.js";
 
     const DIGITAL_MENU_URL = `${window.location.origin}/Sistema_Restaurante/modules/menu/digital_menu.html`;
@@ -659,7 +660,12 @@
           item.password ?? item.senha ?? item.pin ?? ""
         );
 
-        normalized.push({ operator: name, role, password });
+        normalized.push({
+          ...item,
+          operator: name,
+          role,
+          password
+        });
       }
 
       return normalized;
@@ -701,6 +707,26 @@
       return operators;
     }
 
+    function applyAllowedModulesToPanel(perms) {
+      const allowedSet = new Set(Array.isArray(perms?.allowedModules) ? perms.allowedModules : []);
+      const cards = document.querySelectorAll(".modules-grid .module-card[data-module]");
+
+      cards.forEach((card) => {
+        const modId = card.getAttribute("data-module");
+        card.style.display = allowedSet.has(modId) ? "" : "none";
+      });
+
+      const resetBtn = document.getElementById("btnResetTempDb");
+      if (resetBtn) {
+        resetBtn.style.display = perms?.canResetTestDb ? "" : "none";
+      }
+
+      const qrBtn = document.getElementById("btnOpenAdmQr");
+      if (qrBtn) {
+        qrBtn.style.display = allowedSet.has("menu") || perms?.canAccessAdminPanel ? "" : "none";
+      }
+    }
+
     function renderZeroedSummary() {
       const db = readTempDb();
       const totalRecords = Object.values(db.tables || {}).reduce(
@@ -714,6 +740,15 @@
             ? "Ambiente de teste zerado (0 registros nas tabelas temporárias)."
             : `Ambiente de teste ativo com ${totalRecords} registro(s) na sessão do navegador.`;
       }
+    }
+
+    function routeByPermissions(session, perms) {
+      const allowed = Array.isArray(perms?.allowedModules) ? perms.allowedModules : [];
+      if (allowed.length === 1) {
+        window.location.href = getModuleUrlById(allowed[0]);
+        return true;
+      }
+      return false;
     }
 
     function applySessionView() {
@@ -730,29 +765,37 @@
       const loginView = document.getElementById("loginView");
       const adminView = document.getElementById("adminView");
       const topbarActions = document.getElementById("adminTopbarActions");
-      const perms = session ? resolveOperatorPermissions(session) : null;
 
-      if (session && perms?.canAccessAdminPanel) {
-        loginView.classList.remove("active");
-        adminView.classList.add("active");
-        topbarActions.style.display = "flex";
-        applyStandardTopbar({
-          rightContainer: topbarActions,
-          session,
-          includeAdminButton: false,
-          logoutLabel: "Trocar Operador / Sair",
-          onLogout: () => {
-            clearSession();
-            applySessionView();
-          }
-        });
-        renderZeroedSummary();
-        return;
-      }
+      if (session && session.operator) {
+        const operators = getRegisteredOperators();
+        const matched = operators.find(
+          (op) => op.operator.toUpperCase() === String(session.operator).toUpperCase()
+        );
+        const perms = resolveOperatorPermissions(session, matched || null);
 
-      if (session && session.role === "WAITER") {
-        window.location.href = "/Sistema_Restaurante/modules/service/index.html";
-        return;
+        if (routeByPermissions(session, perms)) {
+          return;
+        }
+
+        if (perms.allowedModules.length >= 2) {
+          loginView.classList.remove("active");
+          adminView.classList.add("active");
+          topbarActions.style.display = "flex";
+          applyStandardTopbar({
+            rightContainer: topbarActions,
+            session,
+            operatorRecord: matched || null,
+            includeAdminButton: false,
+            logoutLabel: "Trocar Operador / Sair",
+            onLogout: () => {
+              clearSession();
+              applySessionView();
+            }
+          });
+          applyAllowedModulesToPanel(perms);
+          renderZeroedSummary();
+          return;
+        }
       }
 
       adminView.classList.remove("active");
@@ -761,73 +804,4 @@
       loginView.classList.add("active");
       document.getElementById("passwordInput").value = "";
       if (populateOperatorsSelect()) {
-        document.getElementById("loginError").textContent = "";
-      }
-    }
-
-    document.getElementById("loginForm").addEventListener("submit", (event) => {
-      event.preventDefault();
-      const select = document.getElementById("operatorSelect");
-      const errorEl = document.getElementById("loginError");
-      const password = document.getElementById("passwordInput").value.trim();
-
-      const operators = getRegisteredOperators();
-      const selectedOption = select.selectedOptions[0];
-      const operatorName = selectedOption?.value || "";
-      const matchedOperator = operators.find(
-        (op) => op.operator.toUpperCase() === operatorName.toUpperCase()
-      );
-
-      if (!matchedOperator) {
-        errorEl.textContent = "Operador não encontrado no cadastro do sistema.";
-        return;
-      }
-
-      if (password !== matchedOperator.password) {
-        errorEl.textContent = "Senha inválida para o operador selecionado.";
-        return;
-      }
-
-      setSession({
-        operator: matchedOperator.operator,
-        role: matchedOperator.role
-      });
-
-      if (matchedOperator.role === "MANAGER" || matchedOperator.role === "ADMIN") {
-        applySessionView();
-      } else if (matchedOperator.role === "CASHIER") {
-        window.location.href = "/Sistema_Restaurante/modules/finance/index.html";
-      } else if (matchedOperator.role === "KITCHEN") {
-        window.location.href = "/Sistema_Restaurante/modules/kitchen-kds/index.html";
-      } else {
-        window.location.href = "/Sistema_Restaurante/modules/service/index.html";
-      }
-    });
-
-    document.getElementById("btnResetTempDb").addEventListener("click", () => {
-      resetTempDbToZero();
-      renderZeroedSummary();
-    });
-
-    document.getElementById("admQrUrlText").textContent = DIGITAL_MENU_URL;
-    document.getElementById("admQrImage").src =
-      `https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(DIGITAL_MENU_URL)}`;
-
-    document.getElementById("btnOpenAdmQr").addEventListener("click", () => {
-      document.getElementById("admQrModal").classList.add("open");
-    });
-
-    document.getElementById("btnCloseAdmQr").addEventListener("click", () => {
-      document.getElementById("admQrModal").classList.remove("open");
-    });
-
-    document.getElementById("btnCopyAdmQr").addEventListener("click", () => {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(DIGITAL_MENU_URL).catch(() => {});
-      }
-    });
-
-    applySessionView();
-  </script>
-</body>
-</html>
+        document.getElementBy

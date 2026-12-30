@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDV Balcão &amp; Delivery — Sistema de Restaurante</title>
+  <title>03 · PDV Balcão &amp; Delivery — Sistema de Restaurante</title>
   <link rel="stylesheet" href="../../shared/components.css" />
   <style>
     :root {
@@ -18,6 +18,7 @@
       --border: #2e3c4a;
       --ok: #8be2b9;
       --warn: #ffd479;
+      --danger: #ff7b77;
     }
 
     * { box-sizing: border-box; }
@@ -65,7 +66,7 @@
       font-size: 0.82rem;
     }
 
-    .operator-pill strong { color: #ff9d5c; }
+    .operator-pill strong, .pill strong { color: #ff9d5c; }
     .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
 
     .btn {
@@ -125,6 +126,23 @@
       color: #ff9d5c;
     }
 
+    .catalog-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .catalog-header h2 { margin: 0; }
+
+    .catalog-search {
+      width: auto;
+      min-width: 210px;
+      margin-bottom: 0;
+    }
+
     .mode-switch {
       display: flex;
       gap: 8px;
@@ -141,6 +159,8 @@
       font-weight: 700;
       cursor: pointer;
     }
+
+    .mode-btn:hover { background: var(--surface-3); }
 
     .mode-btn.active {
       background: var(--accent);
@@ -196,7 +216,10 @@
       gap: 8px;
     }
 
-    .product-tile:hover { border-color: var(--accent); }
+    .product-tile:hover {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
     .product-name { font-weight: 700; font-size: 0.9rem; color: #ff9d5c; }
     .product-meta { font-size: 0.75rem; color: var(--muted); }
     .product-price { font-weight: 700; font-size: 0.95rem; color: var(--ok); }
@@ -236,6 +259,8 @@
       cursor: pointer;
     }
 
+    .btn-mini:hover { background: var(--surface-3); }
+
     .totals-box {
       border-top: 1px solid var(--border);
       padding-top: 12px;
@@ -267,6 +292,8 @@
       margin-top: 10px;
     }
 
+    .status-banner.error { color: var(--danger); }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -279,14 +306,19 @@
       text-align: left;
     }
 
-    th { color: var(--muted); font-size: 0.78rem; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
     .muted { color: var(--muted); }
     .delivery-only { display: none; }
     .delivery-only.active { display: block; }
   </style>
 </head>
 <body>
-  <header class="topbar"></header>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title">03 · PDV Balcão &amp; Delivery</h1>
+    </div>
+    <div class="topbar-right" id="moduleTopbarRight"></div>
+  </header>
 
   <main class="container">
     <div class="pos-layout">
@@ -338,7 +370,10 @@
         </section>
 
         <section class="card">
-          <h2>Itens do Cardápio</h2>
+          <div class="catalog-header">
+            <h2>Itens do Cardápio</h2>
+            <input id="posCatalogSearch" class="catalog-search" type="search" placeholder="Buscar item..." />
+          </div>
           <div id="posCatalogGrid" class="catalog-grid"></div>
         </section>
       </div>

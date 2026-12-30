@@ -25,9 +25,11 @@ function ensureSession() {
 function syncTopbar(session) {
   const rightContainer = document.getElementById("moduleTopbarRight");
   if (!rightContainer) return;
+  const perms = resolveOperatorPermissions(session);
   applyStandardTopbar({
     rightContainer,
     session,
+    includeAdminButton: Array.isArray(perms.allowedModules) && perms.allowedModules.length >= 2,
     onLogout: () => {
       clearSession();
       window.location.href = "/Sistema_Restaurante/index.html?login=1";
@@ -41,6 +43,11 @@ function escapeHtml(val) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function getPaperWidth() {
+  const sel = document.getElementById("thermalPaperWidth");
+  return sel && sel.value === "58mm" ? 32 : 40;
 }
 
 function renderReports(session) {
@@ -76,7 +83,6 @@ function renderReports(session) {
   document.getElementById("repAvgCmv").textContent = `${formatNumberBR(avgCmv)}%`;
   document.getElementById("repItemsSold").textContent = formatNumberBR(itemsSold);
 
-  // Itens mais vendidos
   const itemMap = new Map();
   for (const ord of orders) {
     const key = String(ord.itemName || "ITEM");
@@ -112,7 +118,6 @@ function renderReports(session) {
           .join("");
   }
 
-  // Pagamentos
   const payMap = new Map();
   for (const e of entries) {
     const method = String(e.paymentMethod || "NAO_INFORMADO");
@@ -140,28 +145,33 @@ function renderReports(session) {
           .join("");
   }
 
-  // Prévia térmica
+  const cols = getPaperWidth();
+  const eqLine = "=".repeat(cols);
+  const dashLine = "-".repeat(cols);
+  const perms = resolveOperatorPermissions(session);
+
   const slipLines = [
-    "========================================",
-    "       FECHAMENTO DE TURNO / CUPOM      ",
-    "========================================",
+    eqLine,
+    "FECHAMENTO DE TURNO / CUPOM",
+    eqLine,
     `Data/Hora : ${formatDateTimeBR(new Date().toISOString())}`,
-    `Operador  : ${session.operator}`,
-    "----------------------------------------",
+    `Operador  : ${perms.operator} (${perms.roleLabel})`,
+    dashLine,
     `Faturamento Bruto : ${formatMoneyBR(grossSales)}`,
     `Cancelamentos     : ${formatMoneyBR(cancelsTotal)}`,
     `CMV Estimado      : ${formatNumberBR(avgCmv)}%`,
     `Itens Vendidos    : ${formatNumberBR(itemsSold)}`,
-    "----------------------------------------",
+    dashLine,
     "TOP ITENS:",
     ...(topItems.length
-      ? topItems.slice(0, 6).map((t) => `${t.qty}x ${t.name} -> ${formatMoneyBR(t.total)}`)
+      ? topItems.slice(0, 6).map((t) => `${t.qty}x ${t.name} = ${formatMoneyBR(t.total)}`)
       : ["Sem itens vendidos no periodo"]),
-    "========================================"
+    eqLine
   ];
 
   const previewEl = document.getElementById("thermalSlipPreview");
-  if (previewEl) previewEl.textContent = slipLines.join("\n");
+  if (previewEl) previewEl.textContent = slipLines.join("
+");
 }
 
 function init() {
@@ -172,8 +182,9 @@ function init() {
   syncTopbar(session);
   renderReports(session);
 
-  document.getElementById("btnRefreshReport").addEventListener("click", () => renderReports(session));
-  document.getElementById("btnPrintThermal").addEventListener("click", () => {
+  document.getElementById("thermalPaperWidth")?.addEventListener("change", () => renderReports(session));
+  document.getElementById("btnRefreshReport")?.addEventListener("click", () => renderReports(session));
+  document.getElementById("btnPrintThermal")?.addEventListener("click", () => {
     appendTableRow("AUDIT_LOGS", {
       id: `AUD-${Date.now()}`,
       module: "REPORTS",

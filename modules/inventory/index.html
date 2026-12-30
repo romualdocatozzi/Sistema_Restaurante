@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>05 · Estoque — Sistema de Restaurante</title>
+  <link rel="stylesheet" href="../../shared/components.css" />
   <style>
     :root {
       --bg: #0f1419;
@@ -200,7 +201,7 @@
       gap: 8px;
     }
 
-    .filters input, .filters select { max-width: 210px; }
+    .filters input, .filters select { max-width: 210px; margin-bottom: 0; }
 
     table {
       width: 100%;
@@ -217,20 +218,10 @@
 
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
 
-    .status-ok {
-      color: var(--ok);
-      font-weight: 700;
-    }
-
-    .status-low {
-      color: var(--warn);
-      font-weight: 700;
-    }
-
-    .status-zero {
-      color: var(--danger);
-      font-weight: 700;
-    }
+    .status-ok { color: var(--ok); font-weight: 700; }
+    .status-low { color: var(--warn); font-weight: 700; }
+    .status-zero { color: var(--danger); font-weight: 700; }
+    .muted { color: var(--muted); }
   </style>
 </head>
 <body>
@@ -264,8 +255,9 @@
     <div class="main-grid">
       <aside>
         <section class="card">
-          <h2>Cadastrar / Atualizar Insumo</h2>
+          <h2 id="supplyFormTitle">Cadastrar / Atualizar Insumo</h2>
           <form id="supplyForm">
+            <input type="hidden" id="editingSupplyId" />
             <div class="field-group">
               <label for="supplyName">Nome do Insumo</label>
               <input id="supplyName" type="text" placeholder="Ex.: PÃO BRIOCHE" required />
@@ -288,18 +280,21 @@
               </select>
             </div>
             <div class="field-group">
-              <label for="supplyQty">Quantidade Inicial</label>
-              <input id="supplyQty" type="text" placeholder="Ex.: 10,00" required />
+              <label for="supplyQty">Quantidade Atual / Inicial</label>
+              <input id="supplyQty" type="text" inputmode="decimal" placeholder="Ex.: 10,00" required />
             </div>
             <div class="field-group">
               <label for="supplyMinQty">Estoque Mínimo</label>
-              <input id="supplyMinQty" type="text" placeholder="Ex.: 3,00" required />
+              <input id="supplyMinQty" type="text" inputmode="decimal" placeholder="Ex.: 3,00" required />
             </div>
             <div class="field-group">
               <label for="supplyCost">Custo Unitário (R$)</label>
-              <input id="supplyCost" type="text" placeholder="Ex.: 18,50" required />
+              <input id="supplyCost" type="text" inputmode="decimal" placeholder="Ex.: 18,50" required />
             </div>
-            <button class="btn primary" type="submit" style="width:100%;">Salvar Insumo</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn primary" type="submit" id="btnSaveSupply" style="flex:1;">Salvar Insumo</button>
+              <button class="btn" type="button" id="btnCancelSupplyEdit" style="display:none;">Cancelar</button>
+            </div>
             <div id="supplyFormMsg" class="form-msg" role="status"></div>
           </form>
         </section>
@@ -322,13 +317,13 @@
             </div>
             <div class="field-group">
               <label for="moveQty">Quantidade</label>
-              <input id="moveQty" type="text" placeholder="Ex.: 2,50" required />
+              <input id="moveQty" type="text" inputmode="decimal" placeholder="Ex.: 2,50" required />
             </div>
             <div class="field-group">
               <label for="moveReason">Motivo / Observação</label>
               <input id="moveReason" type="text" placeholder="Ex.: Compra fornecedor ou contagem de turno" />
             </div>
-            <button class="btn" type="submit" style="width:100%;">Registrar Movimentação</button>
+            <button class="btn" type="submit" id="btnSubmitMovement" style="width:100%;">Registrar Movimentação</button>
             <div id="moveFormMsg" class="form-msg" role="status"></div>
           </form>
         </section>
@@ -359,6 +354,7 @@
                   <th>Mínimo</th>
                   <th>Custo Unit.</th>
                   <th>Status</th>
+                  <th>Ações</th>
                 </tr>
               </thead>
               <tbody id="inventoryTableBody"></tbody>

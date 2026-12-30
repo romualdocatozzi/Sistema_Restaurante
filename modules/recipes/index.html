@@ -204,6 +204,7 @@
     .sum-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
     .sum-val { font-size: 1rem; font-weight: 700; color: var(--ok); margin-top: 2px; }
     .sum-val.warn { color: var(--warn); }
+    .sum-val.danger { color: var(--danger); }
 
     .form-msg {
       min-height: 18px;
@@ -214,6 +215,30 @@
     }
 
     .form-msg.error { color: var(--danger); }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .toolbar-filters input,
+    .toolbar-filters select {
+      margin-bottom: 0;
+      width: auto;
+      min-width: 170px;
+    }
 
     table {
       width: 100%;
@@ -230,6 +255,9 @@
 
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
     .muted { color: var(--muted); }
+    .cmv-ok { color: var(--ok); font-weight: 700; }
+    .cmv-warn { color: var(--warn); font-weight: 700; }
+    .cmv-high { color: var(--danger); font-weight: 700; }
     .actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
   </style>
 </head>
@@ -340,7 +368,17 @@
     </aside>
 
     <section class="card">
-      <h2>Fichas Técnicas Cadastradas (<span id="recipesCount">0</span>)</h2>
+      <div class="toolbar-row">
+        <h2 style="margin:0;">Fichas Técnicas Cadastradas (<span id="recipesCount">0</span>)</h2>
+        <div class="toolbar-filters">
+          <input id="recipeSearchInput" type="search" placeholder="Buscar receita ou ingrediente..." />
+          <select id="recipeStationFilter">
+            <option value="ALL">Todas as estações</option>
+            <option value="COZINHA">COZINHA</option>
+            <option value="BAR">BAR</option>
+          </select>
+        </div>
+      </div>
       <div style="overflow-x:auto;">
         <table>
           <thead>

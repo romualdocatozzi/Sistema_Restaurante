@@ -8,7 +8,19 @@ const ROLE_LABELS = {
   KITCHEN: "Cozinha"
 };
 
-const ALL_MODULES = ["service", "kitchen-kds", "pos", "menu", "inventory", "recipes", "finance", "users", "reports"];
+export const MODULE_DEFINITIONS = Object.freeze([
+  { id: "service", code: "01", title: "Atendimento (Comandas)", href: "/Sistema_Restaurante/modules/service/index.html" },
+  { id: "kitchen-kds", code: "02", title: "Cozinha / Bar (KDS)", href: "/Sistema_Restaurante/modules/kitchen-kds/index.html" },
+  { id: "pos", code: "03", title: "PDV Balcão & Delivery", href: "/Sistema_Restaurante/modules/pos/index.html" },
+  { id: "menu", code: "04", title: "Cardápio & QR Code", href: "/Sistema_Restaurante/modules/menu/index.html" },
+  { id: "inventory", code: "05", title: "Estoque", href: "/Sistema_Restaurante/modules/inventory/index.html" },
+  { id: "recipes", code: "06", title: "Fichas Técnicas", href: "/Sistema_Restaurante/modules/recipes/index.html" },
+  { id: "finance", code: "07", title: "Financeiro & Histórico", href: "/Sistema_Restaurante/modules/finance/index.html" },
+  { id: "users", code: "08", title: "Usuários, Permissões & Auditoria", href: "/Sistema_Restaurante/modules/users/index.html" },
+  { id: "reports", code: "09", title: "Relatórios & Impressão Térmica", href: "/Sistema_Restaurante/modules/reports/index.html" }
+]);
+
+const ALL_MODULE_IDS = MODULE_DEFINITIONS.map((m) => m.id);
 
 export const SYSTEM_PERMISSIONS = Object.freeze({
   MANAGER: {
@@ -20,7 +32,7 @@ export const SYSTEM_PERMISSIONS = Object.freeze({
     canSettleFinance: true,
     canViewKitchen: true,
     canManageUsers: true,
-    allowedModules: [...ALL_MODULES]
+    allowedModules: [...ALL_MODULE_IDS]
   },
   ADMIN: {
     role: "ADMIN",
@@ -31,7 +43,7 @@ export const SYSTEM_PERMISSIONS = Object.freeze({
     canSettleFinance: true,
     canViewKitchen: true,
     canManageUsers: true,
-    allowedModules: [...ALL_MODULES]
+    allowedModules: [...ALL_MODULE_IDS]
   },
   WAITER: {
     role: "WAITER",
@@ -71,7 +83,7 @@ export const SYSTEM_PERMISSIONS = Object.freeze({
 const ADMIN_PANEL_URL = "/Sistema_Restaurante/index.html";
 const LOGIN_REDIRECT_URL = "/Sistema_Restaurante/index.html?login=1";
 
-function findOperatorRecord(session) {
+export function findOperatorRecord(session) {
   if (!session || !session.operator) return null;
   try {
     const users = getTableRows("SYSTEM_USERS");
@@ -120,26 +132,33 @@ export function resolveOperatorPermissions(session, explicitRecord = null) {
       ? Boolean(record.canManageUsers)
       : Boolean(preset.canManageUsers);
 
-  const moduleSet = new Set(Array.isArray(preset.allowedModules) ? preset.allowedModules : []);
-  if (isManager || canAccessAdminPanel) {
-    ALL_MODULES.forEach((m) => moduleSet.add(m));
+  let moduleSet;
+  if (record && Array.isArray(record.allowedModules) && record.allowedModules.length > 0) {
+    moduleSet = new Set(record.allowedModules.filter((m) => ALL_MODULE_IDS.includes(m)));
+  } else {
+    moduleSet = new Set(Array.isArray(preset.allowedModules) ? preset.allowedModules : []);
+    if (isManager || canAccessAdminPanel) {
+      ALL_MODULE_IDS.forEach((m) => moduleSet.add(m));
+    }
+    if (canManageMenu) {
+      moduleSet.add("menu");
+    }
+    if (canSettleFinance || isCashier) {
+      moduleSet.add("finance");
+      moduleSet.add("pos");
+      moduleSet.add("reports");
+    }
+    if (canManageUsers) {
+      moduleSet.add("users");
+    }
+    if (isKitchen) {
+      moduleSet.add("kitchen-kds");
+      moduleSet.add("inventory");
+      moduleSet.add("recipes");
+    }
   }
-  if (canManageMenu) {
-    moduleSet.add("menu");
-  }
-  if (canSettleFinance || isCashier) {
-    moduleSet.add("finance");
-    moduleSet.add("pos");
-    moduleSet.add("reports");
-  }
-  if (canManageUsers) {
-    moduleSet.add("users");
-  }
-  if (isKitchen) {
-    moduleSet.add("kitchen-kds");
-    moduleSet.add("inventory");
-    moduleSet.add("recipes");
-  }
+
+  const orderedAllowedModules = ALL_MODULE_IDS.filter((id) => moduleSet.has(id));
 
   return {
     operator,
@@ -152,8 +171,13 @@ export function resolveOperatorPermissions(session, explicitRecord = null) {
     canSettleFinance,
     canViewKitchen: true,
     canManageUsers,
-    allowedModules: Array.from(moduleSet)
+    allowedModules: orderedAllowedModules
   };
+}
+
+export function getModuleUrlById(moduleId) {
+  const found = MODULE_DEFINITIONS.find((m) => m.id === moduleId);
+  return found ? found.href : ADMIN_PANEL_URL;
 }
 
 function navigateTo(url) {
@@ -236,7 +260,7 @@ export function applyStandardTopbar(opts = {}) {
       }
     });
 
-    if (includeAdminButton) {
+    if (includeAdminButton && perms.allowedModules.length >= 2) {
       const adminBtn = createActionButton({
         label: adminLabel,
         className: "btn",

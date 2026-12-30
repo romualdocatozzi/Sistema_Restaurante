@@ -2,39 +2,32 @@ import {
   getSession,
   clearSession,
   getTableRows,
+  setTableRows,
   upsertTableRow,
   deleteTableRow,
-  appendAuditLog,
+  appendTableRow,
   subscribeTempDb
 } from "../../shared/api-client.js";
-import { formatMoneyBR } from "../../shared/formatters.js";
+import {
+  formatNumberPtBr,
+  parsePtBrNumber,
+  normalizeText
+} from "../../shared/formatters.js";
 import {
   applyStandardTopbar,
   resolveOperatorPermissions
 } from "../../shared/topbar-permissions.js";
 
-const DIGITAL_MENU_URL = `${window.location.origin}/Sistema_Restaurante/modules/menu/digital_menu.html`;
-
-const DEFAULT_STARTER_ITEMS = [
-  {
-    id: "MENU-001",
-    name: "X-BURGER DA CASA",
-    category: "LANCHES",
-    station: "COZINHA",
-    price: 32.0,
-    active: true,
-    description: "Blend bovino 160g, queijo prato, pão brioche e molho da casa."
-  },
-  {
-    id: "MENU-002",
-    name: "REFRIGERANTE LATA",
-    category: "BEBIDAS",
-    station: "BAR",
-    price: 7.5,
-    active: true,
-    description: "Lata 350ml gelada."
-  }
+const DEFAULT_MENU_ITEMS = [
+  { id: "ITM-01", code: "01", name: "X-BURGER DA CASA", category: "LANCHES", station: "COZINHA", price: 32.0, description: "Pao brioche, blend da casa 160g, queijo prato e molho especial.", available: true },
+  { id: "ITM-02", code: "02", name: "BATATA FRITA MEDIA", category: "PORCOES", station: "COZINHA", price: 22.0, description: "Porcao crocante temperada com ervas finas.", available: true },
+  { id: "ITM-03", code: "03", name: "REFRIGERANTE LATA", category: "BEBIDAS", station: "BAR", price: 7.5, description: "Lata 350ml bem gelada.", available: true },
+  { id: "ITM-04", code: "04", name: "CHOPP PILSEN 300ML", category: "BEBIDAS", station: "BAR", price: 11.0, description: "Chopp claro tirado na hora.", available: true }
 ];
+
+const state = {
+  search: ""
+};
 
 function ensureSession() {
   const session = getSession();
@@ -45,89 +38,6 @@ function ensureSession() {
   return session;
 }
 
-function parsePriceBR(raw) {
-  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
-  const cleaned = String(raw || "")
-    .replace(/R\$/gi, "")
-    .replace(/\s+/g, "")
-    .replace(/\.(?=\d{3}(?:,|$))/g, "")
-    .replace(",", ".");
-  const num = Number(cleaned);
-  return Number.isFinite(num) ? num : NaN;
-}
-
-function syncTopbar(session) {
-  const rightContainer = document.getElementById("moduleTopbarRight");
-  if (!rightContainer) return;
-  applyStandardTopbar({
-    rightContainer,
-    session,
-    onLogout: () => {
-      clearSession();
-      window.location.href = "/Sistema_Restaurante/index.html?login=1";
-    }
-  });
-}
-
-function getMenuItems() {
-  return getTableRows("MENU_ITEMS");
-}
-
-function renderMenuTable(session, perms) {
-  const tbody = document.getElementById("menuTableBody");
-  const countEl = document.getElementById("itemsCount");
-  const query = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
-  const catFilter = document.getElementById("categoryFilter")?.value || "";
-
-  const rows = getMenuItems().filter((item) => {
-    const matchesCat = !catFilter || item.category === catFilter;
-    const matchesQuery =
-      !query ||
-      String(item.name || "").toLowerCase().includes(query) ||
-      String(item.description || "").toLowerCase().includes(query);
-    return matchesCat && matchesQuery;
-  });
-
-  if (countEl) countEl.textContent = String(rows.length);
-  if (!tbody) return;
-
-  if (!rows.length) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:#9fb0c0; text-align:center; padding:18px;">Nenhum item encontrado em MENU_ITEMS.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = rows
-    .map((item) => {
-      const isActive = item.active !== false;
-      return `
-        <tr>
-          <td>
-            <strong>${escapeHtml(item.name)}</strong>
-            ${item.description ? `<div style="font-size:0.78rem; color:#9fb0c0;">${escapeHtml(item.description)}</div>` : ""}
-          </td>
-          <td>${escapeHtml(item.category || "LANCHES")}</td>
-          <td>${escapeHtml(item.station || "COZINHA")}</td>
-          <td>${formatMoneyBR(Number(item.price || 0))}</td>
-          <td><span class="${isActive ? "badge-ok" : "badge-off"}">${isActive ? "Disponível" : "Indisponível"}</span></td>
-          <td>
-            <div class="actions-cell">
-              <button class="btn small" type="button" data-action="toggle" data-id="${escapeAttr(item.id)}" ${!perms.canManageMenu ? "disabled" : ""}>
-                ${isActive ? "Pausar" : "Ativar"}
-              </button>
-              <button class="btn small" type="button" data-action="edit" data-id="${escapeAttr(item.id)}" ${!perms.canManageMenu ? "disabled" : ""}>
-                Editar
-              </button>
-              <button class="btn small danger" type="button" data-action="delete" data-id="${escapeAttr(item.id)}" ${!perms.canManageMenu ? "disabled" : ""}>
-                Excluir
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
-    })
-    .join("");
-}
-
 function escapeHtml(val) {
   return String(val ?? "")
     .replace(/&/g, "&amp;")
@@ -136,149 +46,224 @@ function escapeHtml(val) {
     .replace(/"/g, "&quot;");
 }
 
-function escapeAttr(val) {
-  return escapeHtml(val).replace(/'/g, "&#39;");
-}
+function renderHeader(session) {
+  const activeSession = session || ensureSession();
+  if (!activeSession) return;
+  const perms = resolveOperatorPermissions(activeSession);
+  const rightContainer = document.getElementById("moduleTopbarRight");
+  if (!rightContainer) return;
 
-function setFormMessage(text, isError = false) {
-  const el = document.getElementById("formMsg");
-  if (!el) return;
-  el.textContent = text;
-  el.className = isError ? "form-msg error" : "form-msg";
-}
-
-function resetForm() {
-  document.getElementById("editingItemId").value = "";
-  document.getElementById("menuItemForm").reset();
-  document.getElementById("formTitle").textContent = "Novo Item do Cardápio";
-  document.getElementById("btnCancelEdit").style.display = "none";
-}
-
-function initQr() {
-  const img = document.getElementById("qrCodeImg");
-  const label = document.getElementById("qrUrlLabel");
-  if (label) label.textContent = DIGITAL_MENU_URL;
-  if (img) {
-    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(DIGITAL_MENU_URL)}`;
-  }
-  document.getElementById("btnCopyQr")?.addEventListener("click", () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(DIGITAL_MENU_URL).catch(() => {});
+  applyStandardTopbar({
+    rightContainer,
+    titleText: "04 · Cardápio & QR Code",
+    session: activeSession,
+    includeAdminButton: Array.isArray(perms.allowedModules) && perms.allowedModules.length >= 2,
+    adminHref: "/Sistema_Restaurante/index.html",
+    loginHref: "/Sistema_Restaurante/index.html?login=1",
+    logoutLabel: "Trocar Operador / Sair",
+    onLogout: () => {
+      clearSession();
+      window.location.href = "/Sistema_Restaurante/index.html?login=1";
     }
-    setFormMessage("Link do cardápio virtual copiado.");
   });
 }
 
-function init() {
+function getMenuItems() {
+  const rows = getTableRows("MENU_ITEMS");
+  if (rows.length > 0) return rows;
+  return setTableRows("MENU_ITEMS", DEFAULT_MENU_ITEMS);
+}
+
+function renderMenuTable() {
+  const tbody = document.getElementById("menuTableBody");
+  const countEl = document.getElementById("menuCount");
+  const allRows = getMenuItems();
+  const q = normalizeText(state.search);
+
+  const filtered = allRows.filter((item) => {
+    if (!q) return true;
+    const hay = `${item.name || ""} ${item.category || ""} ${item.station || ""}`;
+    return normalizeText(hay).includes(q);
+  });
+
+  if (countEl) countEl.textContent = String(filtered.length);
+  if (!tbody) return;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="muted">Nenhum item encontrado no cardápio.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((item) => {
+      const available = item.available !== false;
+      return `
+        <tr>
+          <td>
+            <strong>${escapeHtml(item.name)}</strong>
+            ${item.description ? `<br><small class="muted">${escapeHtml(item.description)}</small>` : ""}
+          </td>
+          <td>${escapeHtml(item.category || "GERAL")}</td>
+          <td>${escapeHtml(item.station || "COZINHA")}</td>
+          <td>R$ ${formatNumberPtBr(item.price)}</td>
+          <td>
+            <span class="${available ? "status-on" : "status-off"}">${available ? "DISPONÍVEL" : "INDISPONÍVEL"}</span>
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn small" data-edit-id="${escapeHtml(item.id)}">Editar</button>
+              <button type="button" class="btn small" data-toggle-id="${escapeHtml(item.id)}">${available ? "Pausar" : "Ativar"}</button>
+              <button type="button" class="btn small danger" data-delete-id="${escapeHtml(item.id)}">Excluir</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll("[data-edit-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = allRows.find((r) => String(r.id) === String(btn.dataset.editId));
+      if (!target) return;
+      document.getElementById("editingMenuId").value = target.id;
+      document.getElementById("menuItemName").value = target.name || "";
+      document.getElementById("menuItemCategory").value = target.category || "";
+      document.getElementById("menuItemStation").value = target.station || "COZINHA";
+      document.getElementById("menuItemPrice").value = formatNumberPtBr(target.price || 0);
+      document.getElementById("menuItemDesc").value = target.description || "";
+      document.getElementById("menuItemAvailable").checked = target.available !== false;
+      document.getElementById("menuFormTitle").textContent = `Editando: ${target.name}`;
+      document.getElementById("btnCancelMenuEdit").style.display = "inline-flex";
+    });
+  });
+
+  tbody.querySelectorAll("[data-toggle-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = allRows.find((r) => String(r.id) === String(btn.dataset.toggleId));
+      if (!target) return;
+      const nextAvail = target.available === false;
+      upsertTableRow("MENU_ITEMS", { ...target, available: nextAvail });
+      appendTableRow("AUDIT_LOGS", {
+        id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        timestamp: new Date().toISOString(),
+        operator: ensureSession()?.operator || "OPERADOR",
+        module: "MENU",
+        action: "TOGGLE_MENU_ITEM",
+        details: normalizeText(`${target.name} -> ${nextAvail ? "DISPONIVEL" : "INDISPONIVEL"}`)
+      });
+      renderMenuTable();
+    });
+  });
+
+  tbody.querySelectorAll("[data-delete-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.deleteId;
+      const target = allRows.find((r) => String(r.id) === String(id));
+      deleteTableRow("MENU_ITEMS", id);
+      appendTableRow("AUDIT_LOGS", {
+        id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        timestamp: new Date().toISOString(),
+        operator: ensureSession()?.operator || "OPERADOR",
+        module: "MENU",
+        action: "DELETE_MENU_ITEM",
+        details: normalizeText(`Removido item ${target?.name || id}`)
+      });
+      renderMenuTable();
+    });
+  });
+}
+
+function resetMenuForm() {
+  document.getElementById("editingMenuId").value = "";
+  document.getElementById("menuItemForm").reset();
+  document.getElementById("menuItemAvailable").checked = true;
+  document.getElementById("menuFormTitle").textContent = "Novo Item do Cardápio";
+  document.getElementById("btnCancelMenuEdit").style.display = "none";
+}
+
+function setupQrWidget() {
+  const digitalUrl = `${window.location.origin}/Sistema_Restaurante/modules/menu/digital_menu.html`;
+  const urlEl = document.getElementById("menuQrUrlText");
+  const imgEl = document.getElementById("menuQrImage");
+  const copyBtn = document.getElementById("btnCopyMenuQr");
+
+  if (urlEl) urlEl.textContent = digitalUrl;
+  if (imgEl) {
+    imgEl.src = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(digitalUrl)}`;
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(digitalUrl).catch(() => {});
+      }
+    });
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
   const session = ensureSession();
   if (!session) return;
 
-  const perms = resolveOperatorPermissions(session);
-  syncTopbar(session);
-  initQr();
+  renderHeader(session);
+  getMenuItems();
+  setupQrWidget();
+  renderMenuTable();
 
-  if (!perms.canManageMenu) {
-    setFormMessage("Seu perfil possui visualização do cardápio, mas não pode alterar preços ou itens.", true);
-    document.getElementById("btnSaveItem").disabled = true;
-  }
+  document.getElementById("menuSearchInput")?.addEventListener("input", (event) => {
+    state.search = event.target.value || "";
+    renderMenuTable();
+  });
 
-  document.getElementById("menuItemForm").addEventListener("submit", (event) => {
+  document.getElementById("btnCancelMenuEdit")?.addEventListener("click", () => {
+    resetMenuForm();
+    document.getElementById("menuFormMsg").textContent = "";
+  });
+
+  document.getElementById("menuItemForm")?.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!perms.canManageMenu) {
-      setFormMessage("Permissão negada para alterar o cardápio.", true);
+    const editingId = document.getElementById("editingMenuId").value.trim();
+    const name = normalizeText(document.getElementById("menuItemName").value);
+    const category = normalizeText(document.getElementById("menuItemCategory").value) || "GERAL";
+    const station = document.getElementById("menuItemStation").value || "COZINHA";
+    const price = parsePtBrNumber(document.getElementById("menuItemPrice").value, NaN);
+    const description = String(document.getElementById("menuItemDesc").value || "").trim();
+    const available = document.getElementById("menuItemAvailable").checked;
+    const msgEl = document.getElementById("menuFormMsg");
+
+    if (!name || !Number.isFinite(price) || price <= 0) {
+      if (msgEl) msgEl.textContent = "Informe nome do item e preço válido maior que zero.";
       return;
     }
 
-    const editingId = document.getElementById("editingItemId").value.trim();
-    const name = document.getElementById("itemName").value.trim().toUpperCase();
-    const category = document.getElementById("itemCategory").value;
-    const station = document.getElementById("itemStation").value;
-    const price = parsePriceBR(document.getElementById("itemPrice").value);
-    const active = document.getElementById("itemActive").value === "true";
-    const description = document.getElementById("itemDesc").value.trim();
-
-    if (!name || !Number.isFinite(price) || price < 0) {
-      setFormMessage("Informe um nome válido e um preço igual ou maior que zero.", true);
-      return;
-    }
-
-    const id = editingId || `MENU-${Date.now()}`;
-    const row = { id, name, category, station, price, active, description };
-    upsertTableRow("MENU_ITEMS", row);
-    appendAuditLog({
-      module: "MENU",
-      action: editingId ? "UPDATE_MENU_ITEM" : "CREATE_MENU_ITEM",
-      operator: session.operator,
-      details: `${name} (${formatMoneyBR(price)})`
+    const id = editingId || `ITM-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    upsertTableRow("MENU_ITEMS", {
+      id,
+      code: id.slice(-4),
+      name,
+      category,
+      station,
+      price,
+      description,
+      available
     });
 
-    resetForm();
-    setFormMessage(editingId ? "Item atualizado no cardápio." : "Item adicionado ao cardápio.");
-    renderMenuTable(session, perms);
+    appendTableRow("AUDIT_LOGS", {
+      id: `AUD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: new Date().toISOString(),
+      operator: session.operator,
+      module: "MENU",
+      action: editingId ? "UPDATE_MENU_ITEM" : "CREATE_MENU_ITEM",
+      details: normalizeText(`${name} (${category}) - R$ ${formatNumberPtBr(price)}`)
+    });
+
+    resetMenuForm();
+    if (msgEl) msgEl.textContent = editingId ? "Item atualizado no cardápio." : "Item adicionado ao cardápio.";
+    renderMenuTable();
   });
-
-  document.getElementById("btnCancelEdit").addEventListener("click", () => {
-    resetForm();
-    setFormMessage("");
-  });
-
-  document.getElementById("menuTableBody").addEventListener("click", (event) => {
-    const btn = event.target.closest("button[data-action]");
-    if (!btn || !perms.canManageMenu) return;
-
-    const action = btn.dataset.action;
-    const id = btn.dataset.id;
-    const current = getMenuItems().find((r) => String(r.id) === String(id));
-    if (!current) return;
-
-    if (action === "edit") {
-      document.getElementById("editingItemId").value = current.id;
-      document.getElementById("itemName").value = current.name || "";
-      document.getElementById("itemCategory").value = current.category || "LANCHES";
-      document.getElementById("itemStation").value = current.station || "COZINHA";
-      document.getElementById("itemPrice").value = formatMoneyBR(Number(current.price || 0)).replace("R$", "").trim();
-      document.getElementById("itemActive").value = current.active !== false ? "true" : "false";
-      document.getElementById("itemDesc").value = current.description || "";
-      document.getElementById("formTitle").textContent = `Editando: ${current.name}`;
-      document.getElementById("btnCancelEdit").style.display = "inline-flex";
-      return;
-    }
-
-    if (action === "toggle") {
-      const nextActive = current.active === false;
-      upsertTableRow("MENU_ITEMS", { ...current, active: nextActive });
-      appendAuditLog({
-        module: "MENU",
-        action: "TOGGLE_MENU_AVAILABILITY",
-        operator: session.operator,
-        details: `${current.name} -> ${nextActive ? "DISPONIVEL" : "INDISPONIVEL"}`
-      });
-      renderMenuTable(session, perms);
-      return;
-    }
-
-    if (action === "delete") {
-      deleteTableRow("MENU_ITEMS", id);
-      appendAuditLog({
-        module: "MENU",
-        action: "DELETE_MENU_ITEM",
-        operator: session.operator,
-        details: `Removido ${current.name} (${id})`
-      });
-      renderMenuTable(session, perms);
-    }
-  });
-
-  document.getElementById("searchInput").addEventListener("input", () => renderMenuTable(session, perms));
-  document.getElementById("categoryFilter").addEventListener("change", () => renderMenuTable(session, perms));
 
   subscribeTempDb(() => {
     const activeSession = getSession() || session;
-    syncTopbar(activeSession);
-    renderMenuTable(activeSession, resolveOperatorPermissions(activeSession));
+    renderHeader(activeSession);
+    renderMenuTable();
   });
-
-  renderMenuTable(session, perms);
-}
-
-init();
+});

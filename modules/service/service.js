@@ -1,6 +1,6 @@
-// Modulo de Atendimento (Comandas) conectado ao banco temporario, sessao e barra padronizada
 import {
   getSession,
+  clearSession,
   getTableRows,
   setTableRows,
   appendTableRow,
@@ -33,6 +33,23 @@ const state = {
   session: null,
   permissions: null
 };
+
+function ensureSession() {
+  const session = getSession();
+  if (!session || !session.operator) {
+    window.location.href = "/Sistema_Restaurante/index.html?login=1";
+    return null;
+  }
+  return session;
+}
+
+function escapeHtml(val) {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
 
 function ensureMenuItems() {
   const rows = getTableRows("MENU_ITEMS");
@@ -75,9 +92,14 @@ function computeTabTotal(tabCode, orders) {
 }
 
 function renderOperatorHeader() {
-  const session = getSession();
-  state.session = session || { operator: "LUCAS", role: "WAITER" };
-  state.permissions = resolveOperatorPermissions(state.session);
+  const session = ensureSession();
+  if (!session) return;
+
+  state.session = session;
+  state.permissions = resolveOperatorPermissions(session);
+
+  const rightContainer = document.getElementById("moduleTopbarRight");
+  if (!rightContainer) return;
 
   const extraButtons = [];
   if (state.permissions.canResetTestDb) {
@@ -96,9 +118,17 @@ function renderOperatorHeader() {
   }
 
   applyStandardTopbar({
+    rightContainer,
     titleText: "01 · Atendimento (Comandas)",
+    session,
+    includeAdminButton: Array.isArray(state.permissions.allowedModules) && state.permissions.allowedModules.length >= 2,
     adminHref: "/Sistema_Restaurante/index.html",
     loginHref: "/Sistema_Restaurante/index.html?login=1",
+    logoutLabel: "Trocar Operador / Sair",
+    onLogout: () => {
+      clearSession();
+      window.location.href = "/Sistema_Restaurante/index.html?login=1";
+    },
     extraRightElements: extraButtons
   });
 }
@@ -127,12 +157,12 @@ function renderTabsList() {
       const total = computeTabTotal(tab.code, orders);
       const isSelected = tab.id === state.selectedTabId;
       return `
-        <button type="button" class="tab-card ${isSelected ? "selected" : ""}" data-tab-id="${tab.id}">
+        <button type="button" class="tab-card ${isSelected ? "selected" : ""}" data-tab-id="${escapeHtml(tab.id)}">
           <div class="tab-card-top">
-            <strong>${tab.code}</strong>
-            <span class="badge">${tab.location || "SALAO"}</span>
+            <strong>${escapeHtml(tab.code)}</strong>
+            <span class="badge">${escapeHtml(tab.location || "SALAO")}</span>
           </div>
-          <div class="tab-card-sub">${tab.customer || "CLIENTE BALCAO/MESA"} · ${tab.openedAtLabel || ""}</div>
+          <div class="tab-card-sub">${escapeHtml(tab.customer || "CLIENTE BALCAO/MESA")}${tab.openedAtLabel ? ` · ${escapeHtml(tab.openedAtLabel)}` : ""}</div>
           <div class="tab-card-total">R$ ${formatNumberPtBr(total)}</div>
         </button>
       `;
@@ -172,7 +202,7 @@ function renderSelectedTabDetail() {
 
   const menuOptionsHtml = menu
     .filter((m) => m.available !== false)
-    .map((m) => `<option value="${m.id}">${m.name} — R$ ${formatNumberPtBr(m.price)} (${m.station})</option>`)
+    .map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.name)} — R$ ${formatNumberPtBr(m.price)} (${escapeHtml(m.station)})</option>`)
     .join("");
 
   const ordersRowsHtml =
@@ -184,15 +214,15 @@ function renderSelectedTabDetail() {
             const cancelled = item.status === "CANCELLED";
             return `
               <tr class="${cancelled ? "row-cancelled" : ""}">
-                <td>${item.qty}x ${item.itemName}${item.notes ? `<br><small class="muted">Obs: ${item.notes}</small>` : ""}</td>
-                <td>${item.station || "COZINHA"}</td>
+                <td>${escapeHtml(item.qty)}x ${escapeHtml(item.itemName)}${item.notes ? `<br><small class="muted">Obs: ${escapeHtml(item.notes)}</small>` : ""}</td>
+                <td>${escapeHtml(item.station || "COZINHA")}</td>
                 <td>R$ ${formatNumberPtBr(lineTotal)}</td>
-                <td>${cancelled ? "CANCELADO" : item.status || "ENVIADO"}</td>
+                <td>${escapeHtml(cancelled ? "CANCELADO" : item.status || "ENVIADO")}</td>
                 <td>
                   ${
                     cancelled
                       ? `<span class="muted">—</span>`
-                      : `<button type="button" class="btn-mini danger" data-cancel-order="${item.id}">Cancelar</button>`
+                      : `<button type="button" class="btn-mini danger" data-cancel-order="${escapeHtml(item.id)}">Cancelar</button>`
                   }
                 </td>
               </tr>
@@ -204,14 +234,14 @@ function renderSelectedTabDetail() {
     tabCancels.length === 0
       ? `<p class="muted small">Sem cancelamentos registrados nesta comanda.</p>`
       : `<ul class="cancel-list">${tabCancels
-          .map((c) => `<li><strong>${c.qty}x ${c.itemName}</strong> — ${c.reason || "CANCELAMENTO"} (${c.operator})</li>`)
+          .map((c) => `<li><strong>${escapeHtml(c.qty)}x ${escapeHtml(c.itemName)}</strong> — ${escapeHtml(c.reason || "CANCELAMENTO")} (${escapeHtml(c.operator || "")})</li>`)
           .join("")}</ul>`;
 
   detailEl.innerHTML = `
     <div class="tab-detail-header">
       <div>
-        <h3>Comanda ${tab.code} · <span class="accent">${tab.location}</span></h3>
-        <div class="muted small">Cliente: ${tab.customer || "—"} · Operador: ${tab.operator || state.session.operator}</div>
+        <h3>Comanda ${escapeHtml(tab.code)} · <span class="accent">${escapeHtml(tab.location)}</span></h3>
+        <div class="muted small">Cliente: ${escapeHtml(tab.customer || "—")} · Operador: ${escapeHtml(tab.operator || state.session.operator)}</div>
       </div>
       <div class="tab-total-box">
         <span class="small muted">Total da Conta</span>
@@ -418,12 +448,18 @@ function bindOpenTabForm() {
 }
 
 function renderAll() {
+  const session = ensureSession();
+  if (!session) return;
+
   renderOperatorHeader();
   renderTabsList();
   renderSelectedTabDetail();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const session = ensureSession();
+  if (!session) return;
+
   renderOperatorHeader();
   ensureMenuItems();
   bindOpenTabForm();

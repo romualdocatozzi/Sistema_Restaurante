@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>04 · Cardápio &amp; QR Code — Sistema de Restaurante</title>
+  <link rel="stylesheet" href="../../shared/components.css" />
   <style>
     :root {
       --bg: #0f1419;
@@ -19,9 +20,7 @@
       --warn: #ffd479;
       --danger: #ff7b77;
     }
-
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       font-family: Arial, Helvetica, sans-serif;
@@ -29,34 +28,30 @@
       color: var(--text);
       line-height: 1.45;
     }
-
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       padding: 12px 18px;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      align-items: center;
       position: sticky;
       top: 0;
       z-index: 20;
     }
-
     .topbar-left, .topbar-right {
       display: flex;
-      align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
-
-    .page-title {
+    .topbar h1 {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       color: #ff9d5c;
     }
-
     .operator-pill {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -64,181 +59,117 @@
       padding: 6px 10px;
       font-size: 0.82rem;
     }
-
     .operator-pill strong { color: #ff9d5c; }
     .role-tag { font-size: 0.78rem; color: var(--muted); margin-left: 4px; }
-
     .btn {
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      padding: 7px 12px;
       border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      font-weight: 700;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 700;
       cursor: pointer;
     }
-
     .btn:hover { background: var(--surface-3); }
-    .btn.small { padding: 5px 9px; font-size: 0.78rem; }
-
     .btn.primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #ffffff;
+      color: #fff;
     }
-
     .btn.primary:hover { background: var(--accent-hover); }
-
+    .btn.small { padding: 4px 8px; font-size: 0.76rem; }
     .btn.danger {
       border-color: rgba(255, 123, 119, 0.45);
       color: var(--danger);
     }
-
     .container {
       max-width: 1280px;
       margin: 0 auto;
       padding: 18px;
+    }
+    .grid-2 {
       display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 18px;
+      grid-template-columns: 370px 1fr;
+      gap: 16px;
       align-items: start;
     }
-
-    @media (max-width: 960px) {
-      .container { grid-template-columns: 1fr; }
-    }
-
+    @media (max-width: 920px) { .grid-2 { grid-template-columns: 1fr; } }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
     }
-
-    .card h2, .card h3 {
+    .card h2 {
       margin: 0 0 10px;
       font-size: 1rem;
       color: #ff9d5c;
     }
-
-    .field-group { margin-bottom: 10px; }
-
     label {
       display: block;
       font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 4px;
     }
-
     input, select, textarea {
       width: 100%;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 0.88rem;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
     }
-
     textarea { min-height: 64px; resize: vertical; }
-
-    .form-msg {
-      min-height: 18px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      margin-top: 8px;
-      color: var(--ok);
-    }
-
-    .form-msg.error { color: var(--danger); }
-
-    .toolbar {
+    .checkbox-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
-      flex: 1;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
     }
-
-    .filters input, .filters select {
-      max-width: 220px;
-    }
-
+    .checkbox-row input { width: auto; margin: 0; }
+    .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.85rem;
     }
-
     th, td {
-      text-align: left;
-      padding: 9px 8px;
+      padding: 8px;
       border-bottom: 1px solid var(--border);
-      vertical-align: middle;
+      text-align: left;
     }
-
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
-
-    .badge-ok {
-      color: var(--ok);
-      background: rgba(139, 226, 185, 0.12);
-      border: 1px solid rgba(139, 226, 185, 0.35);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
-
-    .badge-off {
-      color: var(--warn);
-      background: rgba(255, 212, 121, 0.12);
-      border: 1px solid rgba(255, 212, 121, 0.35);
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.74rem;
-      font-weight: 700;
-    }
-
-    .actions-cell {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .qr-preview {
-      text-align: center;
+    .status-on { color: var(--ok); font-weight: 700; }
+    .status-off { color: var(--warn); font-weight: 700; }
+    .qr-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 12px;
+      text-align: center;
     }
-
     .qr-url {
       display: block;
       margin-top: 8px;
       padding: 6px 8px;
-      border-radius: 6px;
       background: var(--bg);
       border: 1px solid var(--border);
-      font-size: 0.75rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
       color: var(--warn);
       word-break: break-all;
     }
+    .muted { color: var(--muted); }
+    .small { font-size: 0.78rem; }
   </style>
 </head>
 <body>
@@ -249,90 +180,71 @@
     <div class="topbar-right" id="moduleTopbarRight"></div>
   </header>
 
-  <main class="container">
-    <aside>
+  <main class="container grid-2">
+    <div>
       <section class="card">
-        <h2 id="formTitle">Novo Item do Cardápio</h2>
+        <h2 id="menuFormTitle">Novo Item do Cardápio</h2>
         <form id="menuItemForm">
-          <input type="hidden" id="editingItemId" />
-          <div class="field-group">
-            <label for="itemName">Nome do Item</label>
-            <input id="itemName" type="text" placeholder="Ex.: X-BURGER PARRILLA" required />
+          <input type="hidden" id="editingMenuId" />
+
+          <label for="menuItemName">Nome do Item</label>
+          <input id="menuItemName" type="text" placeholder="Ex: X-BURGER ESPECIAL" required />
+
+          <label for="menuItemCategory">Categoria</label>
+          <input id="menuItemCategory" type="text" placeholder="Ex: LANCHES, BEBIDAS, PORCOES" required />
+
+          <label for="menuItemStation">Estação de Preparo</label>
+          <select id="menuItemStation">
+            <option value="COZINHA">COZINHA</option>
+            <option value="BAR">BAR</option>
+          </select>
+
+          <label for="menuItemPrice">Preço (R$)</label>
+          <input id="menuItemPrice" type="text" inputmode="decimal" placeholder="Ex: 28,00" required />
+
+          <label for="menuItemDesc">Descrição</label>
+          <textarea id="menuItemDesc" placeholder="Ingredientes ou detalhes exibidos no cardápio"></textarea>
+
+          <div class="checkbox-row">
+            <input id="menuItemAvailable" type="checkbox" checked />
+            <label for="menuItemAvailable" style="margin:0; color:var(--text);">Disponível no cardápio e KDS</label>
           </div>
-          <div class="field-group">
-            <label for="itemCategory">Categoria</label>
-            <select id="itemCategory">
-              <option value="LANCHES">LANCHES</option>
-              <option value="PORCOES">PORÇÕES</option>
-              <option value="BEBIDAS">BEBIDAS</option>
-              <option value="SOBREMESAS">SOBREMESAS</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="itemStation">Estação de Produção</label>
-            <select id="itemStation">
-              <option value="COZINHA">COZINHA</option>
-              <option value="BAR">BAR</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="itemPrice">Preço (R$)</label>
-            <input id="itemPrice" type="text" placeholder="Ex.: 34,90" required />
-          </div>
-          <div class="field-group">
-            <label for="itemActive">Disponibilidade</label>
-            <select id="itemActive">
-              <option value="true">Disponível</option>
-              <option value="false">Indisponível / Pausado</option>
-            </select>
-          </div>
-          <div class="field-group">
-            <label for="itemDesc">Descrição / Observação</label>
-            <textarea id="itemDesc" placeholder="Ingredientes, ponto da carne ou detalhes para o cliente"></textarea>
-          </div>
+
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn primary" type="submit" id="btnSaveItem">Salvar Item</button>
-            <button class="btn" type="button" id="btnCancelEdit" style="display:none;">Cancelar Edição</button>
+            <button type="submit" class="btn primary" id="btnSaveMenuItem">Salvar Item</button>
+            <button type="button" class="btn" id="btnCancelMenuEdit" style="display:none;">Cancelar</button>
           </div>
-          <div id="formMsg" class="form-msg" role="status"></div>
+          <div id="menuFormMsg" class="small muted" style="margin-top:8px;"></div>
         </form>
       </section>
 
       <section class="card">
-        <h3>QR Code Único do Cardápio</h3>
-        <div class="qr-preview">
+        <h2>QR Code Único — Cardápio Virtual</h2>
+        <div class="qr-box">
+          <div class="small muted">Aponta diretamente para o cardápio virtual do sistema:</div>
           <img
-            id="qrCodeImg"
+            id="menuQrImage"
             alt="QR Code do Cardápio Virtual"
-            width="160"
-            height="160"
-            style="border-radius:8px; background:#ffffff; padding:6px;"
+            width="170"
+            height="170"
+            style="margin-top:10px; border-radius:8px; background:#ffffff; padding:8px;"
           />
-          <span id="qrUrlLabel" class="qr-url"></span>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-          <button class="btn small" type="button" id="btnCopyQr">Copiar Link</button>
-          <a class="btn small primary" href="/Sistema_Restaurante/modules/menu/digital_menu.html" target="_blank" rel="noopener">Abrir Cardápio Virtual</a>
+          <span id="menuQrUrlText" class="qr-url"></span>
+          <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" id="btnCopyMenuQr" class="btn small">Copiar Link</button>
+            <a class="btn primary small" href="/Sistema_Restaurante/modules/menu/digital_menu.html" target="_blank" rel="noopener">Abrir Cardápio Virtual</a>
+          </div>
         </div>
       </section>
-    </aside>
+    </div>
 
     <section class="card">
-      <div class="toolbar">
-        <h2 style="margin:0;">Itens Cadastrados (<span id="itemsCount">0</span>)</h2>
-        <div class="filters">
-          <input id="searchInput" type="search" placeholder="Buscar item..." />
-          <select id="categoryFilter">
-            <option value="">Todas categorias</option>
-            <option value="LANCHES">LANCHES</option>
-            <option value="PORCOES">PORÇÕES</option>
-            <option value="BEBIDAS">BEBIDAS</option>
-            <option value="SOBREMESAS">SOBREMESAS</option>
-          </select>
-        </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <h2 style="margin:0;">Itens Cadastrados (<span id="menuCount">0</span>)</h2>
+        <input id="menuSearchInput" type="search" placeholder="Buscar item ou categoria..." style="max-width:240px; margin:0;" />
       </div>
 
-      <div style="overflow-x:auto;">
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>

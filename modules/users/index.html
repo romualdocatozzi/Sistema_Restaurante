@@ -108,7 +108,7 @@
 
     .main-grid {
       display: grid;
-      grid-template-columns: 370px 1fr;
+      grid-template-columns: 390px 1fr;
       gap: 18px;
       align-items: start;
     }
@@ -162,6 +162,27 @@
     .checkbox-line input[type="checkbox"] {
       width: auto;
       margin: 0;
+    }
+
+    .modules-perm-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modules-perm-title {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .modules-perm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
     }
 
     .form-msg {
@@ -254,6 +275,21 @@
               <label class="checkbox-line" style="margin-bottom:0;"><input id="userActive" type="checkbox" checked /> Operador Ativo</label>
             </div>
 
+            <div class="modules-perm-box">
+              <div class="modules-perm-title">Módulos Permitidos ao Operador</div>
+              <div class="modules-perm-grid" id="allowedModulesCheckboxes">
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="service" /> 01 · Atendimento</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="kitchen-kds" /> 02 · Cozinha (KDS)</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="pos" /> 03 · PDV / Delivery</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="menu" /> 04 · Cardápio &amp; QR</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="inventory" /> 05 · Estoque</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="recipes" /> 06 · Fichas Técnicas</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="finance" /> 07 · Financeiro</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="users" /> 08 · Usuários</label>
+                <label class="checkbox-line" style="margin-bottom:2px;"><input type="checkbox" data-mod-perm="reports" /> 09 · Relatórios</label>
+              </div>
+            </div>
+
             <button class="btn primary" type="submit" style="width:100%;" id="btnSaveUser">Salvar Operador</button>
             <div id="userFormMsg" class="form-msg" role="status"></div>
           </form>
@@ -269,6 +305,7 @@
                 <tr>
                   <th>Operador</th>
                   <th>Perfil</th>
+                  <th>Módulos</th>
                   <th>Painel ADM</th>
                   <th>Status</th>
                   <th>Ações</th>
